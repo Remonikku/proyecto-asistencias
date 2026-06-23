@@ -1,0 +1,179 @@
+@model IEnumerable<GestionAsistenciasWeb.Controllers.TeacherViewModel>
+@{
+    ViewData["Title"] = "Administrar Profesores";
+    Layout = "_Layout";
+}
+
+<div class="row">
+    <!-- Listado de Profesores (Lado Izquierdo) -->
+    <div class="col s12 l8">
+        <div class="card-panel white" style="border-radius: 12px; padding: 25px;">
+            <h5 style="font-weight: 700; margin-top: 0; margin-bottom: 20px;">Profesores Registrados</h5>
+            
+            <table class="striped highlight responsive-table">
+                <thead>
+                    <tr>
+                        <th>Usuario</th>
+                        <th>Nombre</th>
+                        <th>Apellido</th>
+                        <th>Correo Electrónico</th>
+                        <th>Rol / Permiso</th>
+                        <th class="center-align">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model == null || !Model.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="center-align grey-text" style="padding: 40px 0;">
+                                <i class="material-icons large opacity-30">assignment_ind</i>
+                                <p style="margin: 10px 0 0 0;">No hay profesores registrados.</p>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var teacher in Model)
+                        {
+                            <tr>
+                                <td class="indigo-text text-darken-3" style="font-weight: 700;">@teacher.Usuario</td>
+                                <td class="fw-semibold">@teacher.Nombre</td>
+                                <td>@teacher.Apellido</td>
+                                <td>@teacher.Email</td>
+                                <td>
+                                    <span class="chip @(teacher.Rol == "Administrador" ? "amber lighten-4 orange-text text-darken-4" : "blue lighten-5 blue-text text-darken-4")" style="font-weight: 600;">
+                                        @teacher.Rol
+                                    </span>
+                                </td>
+                                <td class="center-align" style="white-space: nowrap;">
+                                    <!-- Botón Editar -->
+                                    <a class="btn-flat blue-text text-darken-2 modal-trigger waves-effect" href="#modal-edit-@teacher.Id" style="padding: 0 5px;" title="Editar Profesor">
+                                        <i class="material-icons">edit</i>
+                                    </a>
+
+                                    <!-- Botón Restablecer Contraseña -->
+                                    <form asp-controller="Profesores" asp-action="RestablecerPassword" method="post" style="display: inline;" onsubmit="return confirm('¿Estás seguro de que deseas restablecer la contraseña de este profesor? Se enviará una nueva contraseña por correo.');">
+                                        <input type="hidden" name="idProfesor" value="@teacher.Id" />
+                                        <input type="hidden" name="txtNombreCompleto" value="@teacher.Nombre @teacher.Apellido" />
+                                        <input type="hidden" name="txtUsuario" value="@teacher.Usuario" />
+                                        <input type="hidden" name="txtEmail" value="@teacher.Email" />
+                                        <button type="submit" class="btn-flat orange-text text-darken-3 waves-effect waves-orange" style="padding: 0 5px;" title="Restablecer Contraseña">
+                                            <i class="material-icons">vpn_key</i>
+                                        </button>
+                                    </form>
+
+                                    <!-- Formulario Eliminar -->
+                                    <form asp-controller="Profesores" asp-action="Eliminar" method="post" style="display: inline;" onsubmit="return confirm('¿Estás seguro de que deseas eliminar a este profesor?');">
+                                        <input type="hidden" name="idProfesor" value="@teacher.Id" />
+                                        <button type="submit" class="btn-flat red-text text-darken-2 waves-effect waves-red" style="padding: 0 5px;" title="Eliminar Profesor">
+                                            <i class="material-icons">delete</i>
+                                        </button>
+                                    </form>
+
+                                    <!-- Modal de Edición de Profesor -->
+                                    <div id="modal-edit-@teacher.Id" class="modal left-align" style="border-radius: 12px; max-width: 500px; overflow-y: visible;">
+                                        <form asp-controller="Profesores" asp-action="Editar" method="post">
+                                            <div class="modal-content">
+                                                <h5 style="font-weight: 700; color: #1a237e; margin-top: 0; margin-bottom: 25px;">Editar Profesor</h5>
+                                                <input type="hidden" name="idProfesor" value="@teacher.Id" />
+
+                                                <!-- Nombre -->
+                                                <div class="input-field">
+                                                    <input type="text" id="edit-nom-@teacher.Id" name="txtNombre" value="@teacher.Nombre" required class="validate" />
+                                                    <label for="edit-nom-@teacher.Id" class="active">Nombre</label>
+                                                </div>
+
+                                                <!-- Apellido -->
+                                                <div class="input-field" style="margin-top: 20px;">
+                                                    <input type="text" id="edit-ape-@teacher.Id" name="txtApellido" value="@teacher.Apellido" required class="validate" />
+                                                    <label for="edit-ape-@teacher.Id" class="active">Apellido</label>
+                                                </div>
+
+                                                <!-- Email -->
+                                                <div class="input-field" style="margin-top: 20px;">
+                                                    <input type="email" id="edit-mail-@teacher.Id" name="txtEmail" value="@teacher.Email" required class="validate" />
+                                                    <label for="edit-mail-@teacher.Id" class="active">Correo Electrónico</label>
+                                                </div>
+
+                                                <!-- Rol select -->
+                                                <div class="input-field" style="margin-top: 25px;">
+                                                    <select id="edit-rol-@teacher.Id" name="cmbRol" required>
+                                                        @if (ViewBag.Roles != null)
+                                                        {
+                                                            foreach (var rol in (List<Dictionary<string, object>>)ViewBag.Roles)
+                                                            {
+                                                                <option value="@rol["id_rol"]" selected="@(teacher.IdRol == (int)rol["id_rol"])">
+                                                                    @rol["nombre_rol"]
+                                                                </option>
+                                                            }
+                                                        }
+                                                    </select>
+                                                    <label>Rol de Usuario</label>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer" style="padding: 0 24px 20px 24px; background: none; border: none; display: flex; justify-content: flex-end; gap: 10px; height: auto;">
+                                                <a href="#!" class="modal-close btn-flat grey-text text-darken-1" style="font-weight: 600; margin: 0;">Cancelar</a>
+                                                <button type="submit" class="btn waves-effect waves-light indigo darken-4" style="border-radius: 8px; font-weight: 600; margin: 0;">Guardar</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Nuevo Profesor (Lado Derecho) -->
+    <div class="col s12 l4">
+        <div class="card-panel white" style="border-radius: 12px; padding: 25px;">
+            <h5 style="font-weight: 700; margin-top: 0; margin-bottom: 25px;">Nuevo Profesor</h5>
+            
+            <form asp-controller="Profesores" asp-action="Agregar" method="post">
+                <!-- Nombre -->
+                <div class="input-field">
+                    <input type="text" id="txtNombre" name="txtNombre" required class="validate" />
+                    <label for="txtNombre">Nombre</label>
+                </div>
+                
+                <!-- Apellido -->
+                <div class="input-field" style="margin-top: 20px;">
+                    <input type="text" id="txtApellido" name="txtApellido" required class="validate" />
+                    <label for="txtApellido">Apellido</label>
+                </div>
+                
+                <!-- Correo Electrónico -->
+                <div class="input-field" style="margin-top: 20px;">
+                    <input type="email" id="txtEmail" name="txtEmail" required class="validate" />
+                    <label for="txtEmail">Correo Electrónico</label>
+                </div>
+                
+                <!-- Selección de Rol Dinámico de la BD -->
+                <div class="input-field" style="margin-top: 25px; margin-bottom: 20px;">
+                    <select id="cmbRol" name="cmbRol" required>
+                        <option value="" disabled selected>Selecciona un Rol</option>
+                        @if (ViewBag.Roles != null)
+                        {
+                            foreach (var rol in (List<Dictionary<string, object>>)ViewBag.Roles)
+                            {
+                                <option value="@rol["id_rol"]">@rol["nombre_rol"]</option>
+                            }
+                        }
+                    </select>
+                    <label>Rol de Usuario</label>
+                </div>
+
+                <p class="grey-text" style="font-size: 0.85rem; margin-top: 15px; margin-bottom: 25px; line-height: 1.3;">
+                    Nota: La contraseña se generará aleatoriamente y será enviada al correo del docente (con simulación local en <code>wwwroot/emails</code>).
+                </p>
+                
+                <!-- Botón de Registro -->
+                <button type="submit" class="btn waves-effect waves-light indigo darken-4 w-100" style="border-radius: 8px; height: 45px; font-weight: 600;">
+                    <i class="material-icons left">person_add</i>Registrar Profesor
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

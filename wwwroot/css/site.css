@@ -1,0 +1,321 @@
+/*
+ * Estilos personalizados sencillos para complementar Materialize CSS.
+ * Todo el archivo es directo y fácil de entender por estudiantes principiantes.
+ */
+
+/* Fuente moderna Outfit de Google de forma global */
+body {
+    font-family: 'Outfit', sans-serif;
+    background-color: #f5f6fa;
+    color: #2f3640;
+    display: flex;
+    min-height: 100vh;
+    flex-direction: column;
+    margin: 0;
+}
+
+/* Permitir que el pie de página empuje hacia abajo si la página tiene poco contenido */
+main {
+    flex: 1 0 auto;
+}
+
+/* Personalización elegante del logotipo de la Navbar */
+.brand-logo-custom {
+    font-weight: 700 !important;
+    letter-spacing: 0.5px;
+}
+
+/* Destacar el item activo en la navegación lateral o superior */
+.sidenav li.active, .nav-wrapper li.active {
+    background-color: rgba(63, 81, 181, 0.1);
+}
+
+.sidenav li.active a, .nav-wrapper li.active a {
+    color: #3f51b5 !important;
+    font-weight: 600;
+}
+
+/* Ajustes a las tarjetas informativas */
+.card-panel-dashboard {
+    border-radius: 12px;
+    padding: 24px !important;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.card-panel-dashboard:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12) !important;
+}
+
+/* Espaciados adicionales */
+.margin-top-20 {
+    margin-top: 20px;
+}
+
+.margin-bottom-20 {
+    margin-bottom: 20px;
+}
+
+/* Estilo para los switch de la asistencia */
+.attendance-switch-container {
+    padding: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* --- Estilos para Asistencia por QR y Mejoras Visuales --- */
+
+/* Pestañas de Navegación del Control de Asistencia */
+.attendance-tabs {
+    display: flex;
+    border-bottom: 2px solid #e0e0e0;
+    margin-bottom: 25px;
+    background: #fff;
+    border-radius: 8px 8px 0 0;
+}
+
+.attendance-tab {
+    flex: 1;
+    text-align: center;
+    padding: 15px 10px;
+    cursor: pointer;
+    font-weight: 600;
+    color: #757575;
+    transition: all 0.3s ease;
+    border-bottom: 3px solid transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.attendance-tab:hover {
+    background-color: #f5f5f5;
+    color: #1a237e;
+}
+
+.attendance-tab.active {
+    color: #1a237e;
+    border-bottom-color: #1a237e;
+    background-color: rgba(26, 35, 126, 0.04);
+}
+
+.attendance-tab i {
+    font-size: 1.3rem;
+}
+
+/* Contenedor del Escáner QR */
+.camera-scanner-card {
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    background: #ffffff;
+    border: 1px solid #e0e0e0;
+    margin-bottom: 25px;
+    width: 100%;
+}
+
+.camera-header {
+    background: #1a237e;
+    color: #ffffff;
+    padding: 15px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.camera-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #fafafa;
+}
+
+.video-scanner-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    aspect-ratio: 4 / 3;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #000;
+    border: 3px solid #1a237e;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.6);
+}
+
+.video-scanner-wrapper video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Animación del escáner - mira la línea láser y brackets */
+.video-scanner-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.scanner-laser {
+    position: absolute;
+    width: 90%;
+    height: 4px;
+    background: linear-gradient(180deg, rgba(0, 230, 118, 0.1) 0%, #00e676 50%, rgba(0, 230, 118, 0.1) 100%);
+    box-shadow: 0 0 8px #00e676;
+    animation: scanning 2.5s infinite ease-in-out;
+}
+
+@keyframes scanning {
+    0% { top: 10%; }
+    50% { top: 90%; }
+    100% { top: 10%; }
+}
+
+.scanner-bracket {
+    position: absolute;
+    width: 140px;
+    height: 140px;
+    border: 3px solid transparent;
+}
+
+.scanner-bracket-tl {
+    top: calc(50% - 70px);
+    left: calc(50% - 70px);
+    border-top-color: #00e676;
+    border-left-color: #00e676;
+}
+
+.scanner-bracket-tr {
+    top: calc(50% - 70px);
+    right: calc(50% - 70px);
+    border-top-color: #00e676;
+    border-right-color: #00e676;
+}
+
+.scanner-bracket-bl {
+    bottom: calc(50% - 70px);
+    left: calc(50% - 70px);
+    border-bottom-color: #00e676;
+    border-left-color: #00e676;
+}
+
+.scanner-bracket-br {
+    bottom: calc(50% - 70px);
+    right: calc(50% - 70px);
+    border-bottom-color: #00e676;
+    border-right-color: #00e676;
+}
+
+/* Animación de fila para marcar asistencia exitosa */
+@keyframes flash-green {
+    0% { background-color: transparent; }
+    30% { background-color: rgba(76, 175, 80, 0.35); }
+    100% { background-color: transparent; }
+}
+
+.row-flash-success {
+    animation: flash-green 1.5s ease-out;
+}
+
+/* Generador de QR */
+.qr-generator-card {
+    border-radius: 12px;
+    border: 1px solid #e0e0e0;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+.qr-output-container {
+    background: #ffffff;
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px dashed #bdbdbd;
+    display: inline-block;
+    margin-top: 15px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+/* Mejoras estéticas para DataTables y Materialize */
+.dataTables_wrapper {
+    padding: 15px 0;
+}
+
+.dataTables_wrapper .dataTables_filter {
+    float: right;
+    text-align: right;
+    margin-bottom: 10px;
+}
+
+.dataTables_wrapper .dataTables_filter input {
+    border: 1px solid #bdbdbd !important;
+    border-radius: 6px !important;
+    padding: 5px 10px !important;
+    width: 250px !important;
+    height: 35px !important;
+    box-sizing: border-box !important;
+    margin-left: 10px !important;
+    background-color: #fafafa !important;
+}
+
+.dataTables_wrapper .dataTables_filter input:focus {
+    border: 1px solid #1a237e !important;
+    box-shadow: 0 1px 0 0 #1a237e !important;
+    background-color: #ffffff !important;
+}
+
+.dataTables_wrapper .dataTables_length {
+    float: left;
+    margin-bottom: 15px;
+}
+
+.dataTables_wrapper .dataTables_length select {
+    display: inline-block !important;
+    width: auto !important;
+    height: 35px !important;
+    border: 1px solid #bdbdbd !important;
+    border-radius: 6px !important;
+    padding: 0 5px !important;
+    background-color: #fafafa !important;
+}
+
+.dataTables_wrapper .dataTables_paginate {
+    float: right;
+    padding-top: 15px;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button {
+    padding: 6px 12px !important;
+    margin-left: 4px !important;
+    border-radius: 4px !important;
+    border: 1px solid transparent !important;
+    cursor: pointer !important;
+    background: #fff !important;
+    color: #1a237e !important;
+    font-weight: 500;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button.current, 
+.dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+    background: #1a237e !important;
+    color: #ffffff !important;
+    border-color: #1a237e !important;
+}
+
+.dataTables_wrapper .dataTables_info {
+    float: left;
+    padding-top: 15px;
+    color: #757575;
+}
+
+/* Ocultar los botones nativos de exportación de DataTables (los dispararemos con JS) */
+.dt-buttons {
+    display: none !important;
+}

@@ -1,0 +1,186 @@
+@model IEnumerable<GestionAsistenciasWeb.Controllers.LoadViewModel>
+@{
+    ViewData["Title"] = "Cargas Académicas";
+    Layout = "_Layout";
+}
+
+<div class="row">
+    <!-- Listado de Cargas (Lado Izquierdo) -->
+    <div class="col s12 l8">
+        <div class="card-panel white" style="border-radius: 12px; padding: 25px;">
+            <h5 style="font-weight: 700; margin-top: 0; margin-bottom: 20px;">Asignaciones Vigentes</h5>
+            
+            <table class="striped highlight responsive-table">
+                <thead>
+                    <tr>
+                        <th>Docente</th>
+                        <th>Asignatura</th>
+                        <th>Curso Asignado</th>
+                        <th class="center-align">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model == null || !Model.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="center-align grey-text" style="padding: 40px 0;">
+                                <i class="material-icons large opacity-30">work</i>
+                                <p style="margin: 10px 0 0 0;">No hay cargas asignadas vigentes.</p>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var load in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@load.Profesor</td>
+                                <td>@load.Asignatura</td>
+                                <td>
+                                    <span class="chip red lighten-5 red-text text-darken-4" style="font-weight: 700;">
+                                        @load.Curso
+                                    </span>
+                                </td>
+                                <td class="center-align" style="white-space: nowrap;">
+                                    <!-- Botón para abrir modal de edición -->
+                                    <a class="btn-flat blue-text text-darken-2 modal-trigger waves-effect" href="#modal-edit-@load.Id" style="padding: 0 10px;" title="Editar Carga">
+                                        <i class="material-icons">edit</i>
+                                    </a>
+
+                                    <!-- Formulario para eliminar carga por ID -->
+                                    <form asp-controller="Cargas" asp-action="Eliminar" method="post" style="display: inline;" onsubmit="return confirm('¿Estás seguro de que deseas eliminar esta carga académica?');">
+                                        <input type="hidden" name="idCarga" value="@load.Id" />
+                                        <button type="submit" class="btn-flat red-text text-darken-2 waves-effect waves-red" style="padding: 0 10px;" title="Eliminar Carga">
+                                            <i class="material-icons">delete</i>
+                                        </button>
+                                    </form>
+
+                                    <!-- Modal de Edición de Carga -->
+                                    <div id="modal-edit-@load.Id" class="modal left-align" style="border-radius: 12px; max-width: 500px; overflow-y: visible;">
+                                        <form asp-controller="Cargas" asp-action="Editar" method="post">
+                                            <div class="modal-content">
+                                                <h5 style="font-weight: 700; color: #1a237e; margin-top: 0; margin-bottom: 25px;">Editar Carga Académica</h5>
+                                                <input type="hidden" name="idCarga" value="@load.Id" />
+
+                                                <!-- Selección de Docente -->
+                                                <div class="input-field">
+                                                    <select id="edit-docente-@load.Id" name="selDocente" required>
+                                                        @if (ViewBag.Profesores != null)
+                                                        {
+                                                            foreach (var p in (List<Dictionary<string, object>>)ViewBag.Profesores)
+                                                            {
+                                                                <option value="@p["id_profesor"]" selected="@(load.IdProfesor == (int)p["id_profesor"])">
+                                                                    @p["nombre"] @p["apellido"]
+                                                                </option>
+                                                            }
+                                                        }
+                                                    </select>
+                                                    <label>Docente</label>
+                                                </div>
+
+                                                <!-- Selección de Asignatura -->
+                                                <div class="input-field" style="margin-top: 25px;">
+                                                    <select id="edit-asig-@load.Id" name="selAsignatura" required>
+                                                        @if (ViewBag.Asignaturas != null)
+                                                        {
+                                                            foreach (var a in (List<Dictionary<string, object>>)ViewBag.Asignaturas)
+                                                            {
+                                                                <option value="@a["id_asignatura"]" selected="@(load.IdAsignatura == (int)a["id_asignatura"])">
+                                                                    @a["nombre_asignatura"]
+                                                                </option>
+                                                            }
+                                                        }
+                                                    </select>
+                                                    <label>Asignatura</label>
+                                                </div>
+
+                                                <!-- Selección de Curso -->
+                                                <div class="input-field" style="margin-top: 25px;">
+                                                    <select id="edit-curso-@load.Id" name="selCurso" required>
+                                                        @if (ViewBag.Cursos != null)
+                                                        {
+                                                            foreach (var c in (List<Dictionary<string, object>>)ViewBag.Cursos)
+                                                            {
+                                                                <option value="@c["id_curso"]" selected="@(load.IdCurso == (int)c["id_curso"])">
+                                                                    @c["nivel"]° Medio @c["letra"] (@c["año_lectivo"])
+                                                                </option>
+                                                            }
+                                                        }
+                                                    </select>
+                                                    <label>Curso Destino</label>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer" style="padding: 0 24px 20px 24px; background: none; border: none; display: flex; justify-content: flex-end; gap: 10px; height: auto;">
+                                                <a href="#!" class="modal-close btn-flat grey-text text-darken-1" style="font-weight: 600; margin: 0;">Cancelar</a>
+                                                <button type="submit" class="btn waves-effect waves-light indigo darken-4" style="border-radius: 8px; font-weight: 600; margin: 0;">Guardar</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Nueva Asignación (Lado Derecho) -->
+    <div class="col s12 l4">
+        <div class="card-panel white" style="border-radius: 12px; padding: 25px;">
+            <h5 style="font-weight: 700; margin-top: 0; margin-bottom: 25px;">Nueva Asignación</h5>
+            
+            <form asp-controller="Cargas" asp-action="Agregar" method="post">
+                <!-- Selección de Docente -->
+                <div class="input-field">
+                    <select id="selDocente" name="selDocente" required>
+                        <option value="" disabled selected>Selecciona Profesor</option>
+                        @if (ViewBag.Profesores != null)
+                        {
+                            foreach (var p in (List<Dictionary<string, object>>)ViewBag.Profesores)
+                            {
+                                <option value="@p["id_profesor"]">@p["nombre"] @p["apellido"]</option>
+                            }
+                        }
+                    </select>
+                    <label>Docente</label>
+                </div>
+                
+                <!-- Selección de Asignatura -->
+                <div class="input-field" style="margin-top: 25px;">
+                    <select id="selAsignatura" name="selAsignatura" required>
+                        <option value="" disabled selected>Selecciona Asignatura</option>
+                        @if (ViewBag.Asignaturas != null)
+                        {
+                            foreach (var a in (List<Dictionary<string, object>>)ViewBag.Asignaturas)
+                            {
+                                <option value="@a["id_asignatura"]">@a["nombre_asignatura"]</option>
+                            }
+                        }
+                    </select>
+                    <label>Asignatura</label>
+                </div>
+                
+                <!-- Selección de Curso -->
+                <div class="input-field" style="margin-top: 25px; margin-bottom: 30px;">
+                    <select id="selCurso" name="selCurso" required>
+                        <option value="" disabled selected>Selecciona Curso</option>
+                        @if (ViewBag.Cursos != null)
+                        {
+                            foreach (var c in (List<Dictionary<string, object>>)ViewBag.Cursos)
+                            {
+                                <option value="@c["id_curso"]">@c["nivel"]° Medio @c["letra"] (@c["año_lectivo"])</option>
+                            }
+                        }
+                    </select>
+                    <label>Curso Destino</label>
+                </div>
+                
+                <!-- Botón de Registro -->
+                <button type="submit" class="btn waves-effect waves-light indigo darken-4 w-100" style="border-radius: 8px; height: 45px; font-weight: 600;">
+                    <i class="material-icons left">assignment</i>Asignar Carga
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

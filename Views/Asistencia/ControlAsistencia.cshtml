@@ -1,0 +1,721 @@
+@model IEnumerable<GestionAsistenciasWeb.Controllers.AttendanceStudentViewModel>
+@{
+    ViewData["Title"] = "Tomar Asistencia";
+    Layout = "_Layout";
+    var selectedCursoId = ViewBag.SelectedCursoId as int? ?? 0;
+    var selectedAsignaturaId = ViewBag.SelectedAsignaturaId as int? ?? 0;
+    var selectedCursoNombre = ViewBag.SelectedCursoNombre as string ?? "Ninguno";
+    var selectedAsignaturaNombre = ViewBag.SelectedAsignaturaNombre as string ?? "Ninguna";
+}
+
+<!-- Filtros de Búsqueda (Curso y Asignatura de la BD) -->
+<div class="row">
+    <div class="col s12">
+        <div class="card-panel white" style="border-radius: 12px; padding: 25px;">
+            <h6 style="font-weight: 700; margin-top: 0; margin-bottom: 20px; color: #1a237e;">Filtros de Control de Asistencia</h6>
+            
+            <form method="get" asp-controller="Asistencia" asp-action="ControlAsistencia" id="filterForm">
+                <div class="row" style="margin-bottom: 0;">
+                    <!-- Curso -->
+                    <div class="input-field col s12 m4" style="margin-top: 5px;">
+                        <select id="curso" name="curso" onchange="document.getElementById('asignatura').value = ''; document.getElementById('filterForm').submit();">
+                            @if (ViewBag.Cursos != null)
+                            {
+                                foreach (var c in (List<Dictionary<string, object>>)ViewBag.Cursos)
+                                {
+                                    var cid = (int)c["id_curso"];
+                                    var cname = c.ContainsKey("curso_completo") ? c["curso_completo"].ToString()! : $"{c["nivel"]}° Medio {c["letra"]}";
+                                    <option value="@cid" selected="@(selectedCursoId == cid)">@cname</option>
+                                }
+                            }
+                            else
+                            {
+                                <option value="" disabled selected>No hay cursos disponibles</option>
+                            }
+                        </select>
+                        <label>Seleccionar Curso</label>
+                    </div>
+
+                    <!-- Asignatura con Horario Ligado -->
+                    <div class="input-field col s12 m4" style="margin-top: 5px;">
+                        <select id="asignatura" name="asignatura" onchange="document.getElementById('filterForm').submit();">
+                            @if (ViewBag.Asignaturas != null && ((List<Dictionary<string, object>>)ViewBag.Asignaturas).Count > 0)
+                            {
+                                foreach (var a in (List<Dictionary<string, object>>)ViewBag.Asignaturas)
+                                {
+                                    var aid = (int)a["id_asignatura"];
+                                    var aname = a["nombre_asignatura"].ToString()!;
+                                    var hInicio = "08:00";
+                                    var hFin = "09:30";
+                                    
+                                    if (a.ContainsKey("hora_inicio") && a["hora_inicio"] != null)
+                                    {
+                                        if (a["hora_inicio"] is TimeSpan ts)
+                                        {
+                                            hInicio = ts.ToString(@"hh\:mm");
+                                        }
+                                        else
+                                        {
+                                            hInicio = a["hora_inicio"].ToString()!;
+                                        }
+                                    }
+                                    
+                                    if (a.ContainsKey("hora_fin") && a["hora_fin"] != null)
+                                    {
+                                        if (a["hora_fin"] is TimeSpan ts)
+                                        {
+                                            hFin = ts.ToString(@"hh\:mm");
+                                        }
+                                        else
+                                        {
+                                            hFin = a["hora_fin"].ToString()!;
+                                        }
+                                    }
+                                    
+                                    <option value="@aid" selected="@(selectedAsignaturaId == aid)">@aname (@hInicio - @hFin)</option>
+                                }
+                            }
+                            else
+                            {
+                                <option value="" disabled selected>No hay asignaturas ligadas</option>
+                            }
+                        </select>
+                        <label>Asignatura y Horario</label>
+                    </div>
+
+                    <!-- Información de Estado actual -->
+                    <div class="col s12 m4 right-align grey-text text-darken-1" style="padding-top: 15px;">
+                        <span style="font-size: 0.9rem; display: block;">Módulo de Control Activo:</span>
+                        <span style="font-weight: 700; font-size: 1.1rem; color: #1a237e;">
+                            @selectedAsignaturaNombre - @selectedCursoNombre
+                        </span>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Pestañas para cambiar el método de registro -->
+<div class="row" style="margin-bottom: 15px;">
+    <div class="col s12">
+        <div class="attendance-tabs">
+            <div class="attendance-tab active" data-tab="manual-tab">
+                <i class="material-icons">edit</i> Toma de Asistencia Manual
+            </div>
+            <div class="attendance-tab" data-tab="qr-tab">
+                <i class="material-icons">qr_code_scanner</i> Registrar con Código QR
+            </div>
+            <div class="attendance-tab" data-tab="gen-tab">
+                <i class="material-icons">qr_code</i> Generar QR de Prueba
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Contenedor del Registro Manual (Tabla) -->
+<div id="manual-tab-content" class="tab-content-section">
+    <!-- Formulario para Guardar Asistencia de Alumnos -->
+    <form asp-controller="Asistencia" asp-action="Registrar" method="post">
+        <!-- Campos Ocultos para pasar los filtros de vuelta al POST del controlador -->
+        <input type="hidden" name="idCurso" value="@selectedCursoId" />
+        <input type="hidden" name="idAsignatura" value="@selectedAsignaturaId" />
+
+    <div class="row">
+        <div class="col s12">
+            <div class="card-panel white" style="border-radius: 12px; padding: 25px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 25px;">
+                    <div>
+                        <h5 style="font-weight: 700; margin: 0;">Lista de Estudiantes</h5>
+                        <p class="grey-text" style="margin: 5px 0 0 0;">Activa el interruptor para marcar la asistencia de cada estudiante hoy.</p>
+                    </div>
+                    
+                    @if (Model != null && Model.Any())
+                    {
+                        <div style="margin-top: 10px;">
+                            <button type="submit" class="btn waves-effect waves-light teal darken-2" style="border-radius: 8px; font-weight: 600; height: 45px;">
+                                <i class="material-icons left">save</i>Registrar Asistencia
+                            </button>
+                        </div>
+                    }
+                </div>
+
+                <table id="estudiantesTable" class="striped highlight responsive-table">
+                    <thead>
+                        <tr>
+                            <th>ID Alumno</th>
+                            <th>RUT</th>
+                            <th>Estudiante</th>
+                            <th class="center-align">Asistencias</th>
+                            <th class="center-align">Prom. Semanal</th>
+                            <th class="center-align">% Asistencia</th>
+                            <th class="center-align">% Gral</th>
+                            <th class="center-align">Estado de Asistencia</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model == null || !Model.Any())
+                        {
+                            <tr>
+                                <td colspan="8" class="center-align grey-text text-darken-1" style="padding: 50px 0;">
+                                    <i class="material-icons large opacity-30">person_off</i>
+                                    <p style="margin: 10px 0 0 0;">No hay alumnos cargados o asignados para esta combinación de filtros.</p>
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var student in Model)
+                            {
+                                <tr>
+                                    <td><strong>#@student.IdAlumno</strong></td>
+                                    <td>@student.Rut</td>
+                                    <td class="fw-semibold">
+                                        <!-- Enlace interactivo para abrir historial detallado -->
+                                        <a href="#modal-log-@student.IdAlumno" class="modal-trigger indigo-text text-darken-3" style="text-decoration: underline; font-weight: 600;">
+                                            @student.Nombre @student.Apellido
+                                        </a>
+
+                                        <!-- Modal de Historial Detallado del Estudiante -->
+                                        <div id="modal-log-@student.IdAlumno" class="modal left-align" style="border-radius: 12px; max-width: 550px;">
+                                            <div class="modal-content">
+                                                <h5 style="font-weight: 700; color: #1a237e; margin-top: 0; margin-bottom: 5px;">Bitácora de Asistencia</h5>
+                                                <span class="grey-text text-darken-1">Estudiante: <strong>@student.Nombre @student.Apellido</strong> (RUT: @student.Rut)</span>
+                                                <div class="divider" style="margin: 15px 0;"></div>
+                                                
+                                                <div class="row" style="margin-bottom: 20px;">
+                                                    <div class="col s6 m3 center-align">
+                                                        <span style="font-size: 0.8rem; color: #777; display: block;">Asistidas</span>
+                                                        <span style="font-size: 1.2rem; font-weight: 700; color: #2e7d32;">@student.DiasPresente</span>
+                                                    </div>
+                                                    <div class="col s6 m3 center-align">
+                                                        <span style="font-size: 0.8rem; color: #777; display: block;">Clases Totales</span>
+                                                        <span style="font-size: 1.2rem; font-weight: 700; color: #1a237e;">@student.DiasTotal</span>
+                                                    </div>
+                                                    <div class="col s6 m3 center-align">
+                                                        <span style="font-size: 0.8rem; color: #777; display: block;">Prom. Semanal</span>
+                                                        <span style="font-size: 1.2rem; font-weight: 700; color: #3949ab;">@student.PromedioSemanal</span>
+                                                    </div>
+                                                    <div class="col s6 m3 center-align">
+                                                        <span style="font-size: 0.8rem; color: #777; display: block;">% Asistencia</span>
+                                                        <span class="chip @(student.PorcentajeAsistencia >= 85 ? "green lighten-5 green-text text-darken-4" : "red lighten-5 red-text text-darken-4")" 
+                                                              style="font-weight: 700; font-size: 1rem; padding: 0 8px; height: auto; margin-top: 5px; float: none;">
+                                                            @student.PorcentajeAsistencia%
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                <h6 style="font-weight: 700; color: #1a237e; margin-bottom: 10px;">Bitácora de Asistencia Semestral</h6>
+                                                <div style="max-height: 220px; overflow-y: auto; border: 1px solid #e0e0e0; border-radius: 8px;">
+                                                    <table class="striped centered">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Fecha</th>
+                                                                <th>Asignatura</th>
+                                                                <th>Estado</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            @if (ViewBag.StudentLogs != null && ((Dictionary<int, List<Dictionary<string, object>>>)ViewBag.StudentLogs).ContainsKey(student.IdAlumno))
+                                                            {
+                                                                var logs = ((Dictionary<int, List<Dictionary<string, object>>>)ViewBag.StudentLogs)[student.IdAlumno];
+                                                                foreach (var log in logs)
+                                                                {
+                                                                    var fechaLog = (DateTime)log["fecha"];
+                                                                    var estadoLog = (bool)log["estado"];
+                                                                    var asigLog = log["asignatura"].ToString();
+                                                                    <tr>
+                                                                        <td>@fechaLog.ToString("dd/MM/yyyy")</td>
+                                                                        <td>@asigLog</td>
+                                                                        <td>
+                                                                            @if (estadoLog)
+                                                                            {
+                                                                                <span class="badge green white-text" style="font-weight: 600; border-radius: 4px; float: none; padding: 2px 6px; height: auto;">Presente</span>
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                <span class="badge red white-text" style="font-weight: 600; border-radius: 4px; float: none; padding: 2px 6px; height: auto;">Ausente</span>
+                                                                            }
+                                                                        </td>
+                                                                    </tr>
+                                                                }
+                                                            }
+                                                            else
+                                                            {
+                                                                <tr>
+                                                                    <td colspan="3" class="grey-text" style="padding: 20px 0;">No registra asistencias previas en este curso.</td>
+                                                                </tr>
+                                                            }
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer" style="padding: 0 24px 20px 24px; background: none; border: none;">
+                                                <a href="#!" class="modal-close btn-flat grey-text text-darken-1" style="font-weight: 600;">Cerrar</a>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="center-align">@student.DiasPresente / @student.DiasTotal</td>
+                                    <td class="center-align">@student.PromedioSemanal cls/sem</td>
+                                    <td class="center-align">
+                                        <span class="chip @(student.PorcentajeAsistencia >= 85 ? "green lighten-5 green-text text-darken-4" : "red lighten-5 red-text text-darken-4")" style="font-weight: 700;">
+                                            @student.PorcentajeAsistencia%
+                                        </span>
+                                    </td>
+                                    <td class="center-align">
+                                        <span class="chip grey lighten-4 grey-text text-darken-3" style="font-weight: 600;">
+                                            @student.PorcentajeAsistenciaGeneral%
+                                        </span>
+                                    </td>
+                                    <td class="center-align">
+                                        <div class="attendance-switch-container">
+                                            <!-- Switch estilizado de Materialize -->
+                                            <div class="switch">
+                                                <label>
+                                                    <span class="red-text text-lighten-1" style="font-weight: 500;">Ausente</span>
+                                                     <input type="checkbox" name="presentStudents" value="@student.IdAlumno" 
+                                                            @(student.Presente ? "checked" : "") class="attendance-switch" 
+                                                            data-id="@student.IdAlumno" data-rut="@student.Rut" data-name="@student.Nombre @student.Apellido" />
+                                                    <span class="lever indigo darken-4"></span>
+                                                    <span class="green-text text-darken-2" style="font-weight: 600;">Presente</span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    </form>
+</div>
+
+<!-- Contenedor del Lector QR -->
+<div id="qr-tab-content" class="tab-content-section" style="display: none;">
+    <div class="row">
+        <div class="col s12 m8 offset-m2 l6 offset-l3">
+            <div class="camera-scanner-card">
+                <div class="camera-header">
+                    <span style="font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">
+                        <i class="material-icons">videocam</i> Escáner de Código QR
+                    </span>
+                    <span class="chip green lighten-5 green-text text-darken-4" id="scannerStatus" style="font-weight: 600; margin: 0; float: none;">Listo</span>
+                </div>
+                <div class="camera-body">
+                    <div class="input-field" style="width: 100%; margin-top: 0; margin-bottom: 20px;">
+                        <select id="cameraSelect">
+                            <option value="" disabled selected>Buscando cámaras...</option>
+                        </select>
+                        <label>Seleccionar Cámara</label>
+                    </div>
+                    <div class="video-scanner-wrapper">
+                        <video id="previewVideo"></video>
+                        <div class="video-scanner-overlay">
+                            <div class="scanner-bracket scanner-bracket-tl"></div>
+                            <div class="scanner-bracket scanner-bracket-tr"></div>
+                            <div class="scanner-bracket scanner-bracket-bl"></div>
+                            <div class="scanner-bracket scanner-bracket-br"></div>
+                            <div class="scanner-laser"></div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 15px; width: 100%; text-align: center;">
+                        <p class="grey-text" style="font-size: 0.9rem; margin: 0 0 10px 0;">Apunta el código QR del estudiante a la cámara de la PC.</p>
+                        <button type="button" class="btn-flat red-text text-darken-2" id="stopCameraBtn" style="font-weight: 600;">
+                            <i class="material-icons left">videocam_off</i>Apagar Cámara
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Contenedor del Generador de QRs para Pruebas -->
+<div id="gen-tab-content" class="tab-content-section" style="display: none;">
+    <div class="row">
+        <div class="col s12 m8 offset-m2 l6 offset-l3">
+            <div class="card-panel white qr-generator-card" style="padding: 25px;">
+                <h6 style="font-weight: 700; margin-top: 0; margin-bottom: 15px; color: #1a237e;">Generador de Códigos QR para Pruebas</h6>
+                <p class="grey-text" style="font-size: 0.9rem; margin-bottom: 20px;">
+                    Selecciona un estudiante del curso o escribe un RUT para generar su código QR. Puedes abrir esta pestaña en tu celular para escanearlo con la PC.
+                </p>
+                
+                <div class="input-field" style="margin-bottom: 20px;">
+                    <select id="studentQrSelect">
+                        <option value="" disabled selected>Seleccione un estudiante</option>
+                        @if (Model != null)
+                        {
+                            foreach (var student in Model)
+                            {
+                                <option value="@student.Rut">@student.Nombre @student.Apellido (@student.Rut)</option>
+                            }
+                        }
+                    </select>
+                    <label>Seleccionar Estudiante</label>
+                </div>
+
+                <div class="input-field" style="margin-bottom: 20px;">
+                    <input type="text" id="customRutQr" placeholder="Ej: 19345678K" />
+                    <label for="customRutQr" class="active">O RUT Personalizado</label>
+                </div>
+
+                <div class="center-align">
+                    <button type="button" class="btn indigo darken-4 waves-effect waves-light" id="generateQrBtn" style="border-radius: 8px;">
+                        <i class="material-icons left">qr_code</i>Generar QR
+                    </button>
+                    <br />
+                    <div id="qrcode" class="qr-output-container" style="display: none;"></div>
+                    <p class="grey-text" id="qrHelpText" style="font-size: 0.85rem; margin-top: 10px; display: none;">
+                        Muestra este código QR a la cámara de la PC o de tu celular para registrar la asistencia.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Historial de Asistencias Tomadas Anteriormente -->
+@if (ViewBag.Historial != null && ((List<Dictionary<string, object>>)ViewBag.Historial).Count > 0)
+{
+    <div class="row" style="margin-top: 30px;">
+        <div class="col s12">
+            <div class="card-panel white" style="border-radius: 12px; padding: 25px;">
+                <h6 style="font-weight: 700; margin-top: 0; margin-bottom: 20px; color: #1a237e;">
+                    <i class="material-icons left">history</i> Historial de Asistencias Registradas
+                </h6>
+                <table id="historialTable" class="striped highlight responsive-table">
+                    <thead>
+                        <tr>
+                            <th>Fecha de Registro</th>
+                            <th>Presentes</th>
+                            <th>Ausentes</th>
+                            <th>Total Matrícula</th>
+                            <th>Porcentaje Asistencia</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var h in (List<Dictionary<string, object>>)ViewBag.Historial)
+                        {
+                            var fecha = (DateTime)h["fecha"];
+                            var presentes = (int)h["presentes"];
+                            var ausentes = (int)h["ausentes"];
+                            var total = (int)h["total"];
+                            var pct = total > 0 ? Math.Round((double)presentes / total * 100, 1) : 0;
+                            <tr>
+                                <td>@fecha.ToString("dd/MM/yyyy")</td>
+                                <td><span class="green-text text-darken-3 fw-semibold">@presentes alumnos</span></td>
+                                <td><span class="red-text text-darken-3 fw-semibold">@ausentes alumnos</span></td>
+                                <td>@total alumnos</td>
+                                <td>
+                                    <span class="chip @(pct >= 85 ? "green lighten-5 green-text text-darken-4" : "orange lighten-5 orange-text text-darken-4")" style="font-weight: 600;">
+                                        @pct%
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge green white-text" style="font-weight: 600; border-radius: 4px; float: none;">Registrado</span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        // --- Generador de Tonos de Audio (Web Audio API) ---
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+        function playSuccessSound() {
+            initAudio();
+            if (!audioCtx) return;
+            try {
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.08);
+                setTimeout(() => {
+                    let osc2 = audioCtx.createOscillator();
+                    let gain2 = audioCtx.createGain();
+                    osc2.connect(gain2);
+                    gain2.connect(audioCtx.destination);
+                    osc2.type = 'sine';
+                    osc2.frequency.setValueAtTime(1174, audioCtx.currentTime);
+                    gain2.gain.setValueAtTime(0.04, audioCtx.currentTime);
+                    osc2.start();
+                    osc2.stop(audioCtx.currentTime + 0.12);
+                }, 100);
+            } catch(e) { console.error("Error al reproducir audio:", e); }
+        }
+        function playWarningSound() {
+            initAudio();
+            if (!audioCtx) return;
+            try {
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.22);
+            } catch(e) { console.error("Error al reproducir audio:", e); }
+        }
+        function playErrorSound() {
+            initAudio();
+            if (!audioCtx) return;
+            try {
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.3);
+            } catch(e) { console.error("Error al reproducir audio:", e); }
+        }
+
+        // --- Utilidades del RUT ---
+        function cleanRutString(rut) {
+            return rut.replace(/[^0-9kK]/g, '').toLowerCase();
+        }
+
+        $(document).ready(function () {
+            // 1. Inicializar DataTables
+            @if (Model != null && Model.Any())
+            {
+                <text>
+                let tableAlumnos = $('#estudiantesTable').DataTable({
+                    language: {
+                        url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json'
+                    },
+                    paging: false, // Mantener todos los estudiantes en el DOM para el POST
+                    info: true,
+                    searching: true,
+                    ordering: true,
+                    columnDefs: [
+                        { orderable: false, targets: [7] } // Estado no ordenable
+                    ]
+                });
+                </text>
+            }
+
+            if ($('#historialTable').length) {
+                let tableHistorial = $('#historialTable').DataTable({
+                    language: {
+                        url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json'
+                    },
+                    pageLength: 10,
+                    order: [[0, 'desc']]
+                });
+            }
+
+            // 2. Control de Pestañas (Tabs)
+            $('.attendance-tab').click(function() {
+                let targetTab = $(this).data('tab');
+                
+                // Activar pestaña visualmente
+                $('.attendance-tab').removeClass('active');
+                $(this).addClass('active');
+                
+                // Mostrar contenedor
+                $('.tab-content-section').hide();
+                $('#' + targetTab + '-content').show();
+                
+                // Controlar cámara según pestaña
+                if (targetTab === 'qr-tab') {
+                    startQrScanner();
+                } else {
+                    stopQrScanner();
+                }
+            });
+
+            // 3. Generador de Códigos QR para Pruebas
+            // Reinicializar los selects de Materialize para que se muestren bien en los modales/pestañas
+            var selectElements = document.querySelectorAll('#studentQrSelect, #cameraSelect');
+            M.FormSelect.init(selectElements);
+
+            $('#generateQrBtn').click(function() {
+                let rut = '';
+                let customRut = $('#customRutQr').val().trim();
+                let selectedRut = $('#studentQrSelect').val();
+                
+                if (customRut) {
+                    rut = customRut;
+                } else if (selectedRut) {
+                    rut = selectedRut;
+                } else {
+                    M.toast({html: '<i class="material-icons left">warning</i> Selecciona un estudiante o escribe un RUT', classes: 'red darken-2 rounded'});
+                    return;
+                }
+                
+                $('#qrcode').empty().show();
+                $('#qrHelpText').show();
+                
+                new QRCode(document.getElementById("qrcode"), {
+                    text: rut,
+                    width: 200,
+                    height: 200,
+                    colorDark : "#1a237e",
+                    colorLight : "#ffffff",
+                    correctLevel : QRCode.CorrectLevel.H
+                });
+                
+                M.toast({html: '<i class="material-icons left">qr_code</i> Código QR generado', classes: 'green darken-2 rounded'});
+            });
+
+            // 4. Lector QR ZXing
+            let codeReader = null;
+            let currentStream = null;
+            let cameraSelect = $('#cameraSelect');
+
+            function startQrScanner() {
+                if (codeReader) return; // Ya está corriendo
+                
+                codeReader = new ZXing.BrowserQRCodeReader();
+                $('#scannerStatus').text('Cargando...').removeClass('green red').addClass('orange');
+                
+                codeReader.getVideoInputDevices()
+                    .then(function(devices) {
+                        cameraSelect.empty();
+                        if (devices.length === 0) {
+                            M.toast({html: 'No se encontraron cámaras.', classes: 'red darken-2'});
+                            $('#scannerStatus').text('Sin Cámara').removeClass('orange').addClass('red');
+                            return;
+                        }
+                        
+                        devices.forEach(function(device, idx) {
+                            let label = device.label || 'Cámara ' + (idx + 1);
+                            cameraSelect.append(new Option(label, device.deviceId));
+                        });
+                        
+                        // Seleccionar la cámara trasera por defecto si existe (suele tener "back" o "environment" en el label)
+                        let defaultCameraIdx = 0;
+                        devices.forEach(function(device, idx) {
+                            let label = (device.label || '').toLowerCase();
+                            if (label.indexOf('back') !== -1 || label.indexOf('trasera') !== -1 || label.indexOf('environment') !== -1) {
+                                defaultCameraIdx = idx;
+                            }
+                        });
+                        
+                        cameraSelect.val(devices[defaultCameraIdx].deviceId);
+                        M.FormSelect.init(cameraSelect[0]);
+                        
+                        // Escuchar cambio de cámara
+                        cameraSelect.off('change').on('change', function() {
+                            decodeFromDevice(this.value);
+                        });
+                        
+                        // Iniciar escaneo con la cámara elegida
+                        decodeFromDevice(devices[defaultCameraIdx].deviceId);
+                    })
+                    .catch(function(err) {
+                        console.error("Error al enumerar cámaras:", err);
+                        M.toast({html: 'Error al acceder a las cámaras.', classes: 'red darken-2'});
+                        $('#scannerStatus').text('Error').removeClass('orange').addClass('red');
+                    });
+            }
+
+            function decodeFromDevice(deviceId) {
+                $('#scannerStatus').text('Escaneando...').removeClass('orange red').addClass('green');
+                codeReader.reset(); // Detener escaneo actual si existe
+                
+                codeReader.decodeFromVideoDevice(deviceId, 'previewVideo', function(result, err) {
+                    if (result) {
+                        processScannedRut(result.text);
+                    }
+                    if (err && !(err instanceof ZXing.NotFoundException)) {
+                        console.error("Error de escaneo:", err);
+                    }
+                });
+            }
+
+            function stopQrScanner() {
+                if (codeReader) {
+                    codeReader.reset();
+                    codeReader = null;
+                }
+                $('#scannerStatus').text('Apagado').removeClass('green orange').addClass('red');
+            }
+
+            $('#stopCameraBtn').click(function() {
+                stopQrScanner();
+                M.toast({html: 'Cámara apagada manualmente.', classes: 'grey darken-3'});
+            });
+
+            // Procesar el RUT escaneado del QR
+            let lastScannedRut = '';
+            let lastScanTime = 0;
+
+            function processScannedRut(rut) {
+                let now = Date.now();
+                // Evitar lecturas múltiples repetidas seguidas (2 segundos de cooldown)
+                if (rut === lastScannedRut && (now - lastScanTime < 2000)) {
+                    return;
+                }
+                
+                lastScannedRut = rut;
+                lastScanTime = now;
+                
+                let cleanScanned = cleanRutString(rut);
+                let found = false;
+                
+                $('.attendance-switch').each(function() {
+                    let studentRut = $(this).data('rut') || '';
+                    let cleanStudent = cleanRutString(studentRut);
+                    
+                    if (cleanStudent === cleanScanned) {
+                        found = true;
+                        let checkbox = this;
+                        let studentName = $(this).data('name');
+                        
+                        if (!checkbox.checked) {
+                            checkbox.checked = true;
+                            // Disparar el evento change local
+                            $(checkbox).trigger('change');
+                            
+                            // Sonido y toast
+                            playSuccessSound();
+                            M.toast({html: '<i class="material-icons left">check_circle</i> ' + studentName + ' marcado Presente', classes: 'green darken-3 rounded', displayLength: 3000});
+                            
+                            // Efecto flash y scroll a la fila del alumno
+                            let tr = $(checkbox).closest('tr');
+                            tr.addClass('row-flash-success');
+                            setTimeout(function() { tr.removeClass('row-flash-success'); }, 1500);
+                            
+                            tr[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        } else {
+                            playWarningSound();
+                            M.toast({html: '<i class="material-icons left">warning</i> ' + studentName + ' ya está marcado como Presente', classes: 'orange darken-4 rounded', displayLength: 3000});
+                        }
+                        return false; // Salir de $.each
+                    }
+                });
+                
+                if (!found) {
+                    playErrorSound();
+                    M.toast({html: '<i class="material-icons left">error</i> El RUT ' + rut + ' no pertenece a este curso', classes: 'red darken-3 rounded', displayLength: 4000});
+                }
+            }
+        });
+    </script>
+}

@@ -1,0 +1,219 @@
+@{
+    var userRole = Context.Request.Cookies["UserRole"];
+    var userName = Context.Request.Cookies["UserName"];
+    var isLogged = !string.IsNullOrEmpty(userRole);
+}
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Gestión de Asistencias</title>
+
+    <!-- Materialize CSS (Framework simple y limpio para diseño responsive) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css" />
+
+    <!-- Iconos de Material Design -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+
+    <!-- Fuente Outfit de Google Fonts para un diseño moderno -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&display=swap" rel="stylesheet" />
+
+    <!-- DataTables & Buttons CSS -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css" />
+    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.dataTables.min.css" />
+
+    <!-- Estilos personalizados minimalistas -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+
+<body>
+
+    <!-- Cabecera Superior (Navbar) de Materialize -->
+    <header>
+        <nav class="indigo darken-4">
+            <div class="nav-wrapper container">
+                <!-- Logotipo de la app -->
+                <a href="@(isLogged ? "/Home/Dashboard" : "/")" class="brand-logo fw-bold brand-logo-custom">
+                    <i class="material-icons left hide-on-small-only">event_available</i>Asistencias
+                </a>
+                <!-- Botón disparador para el menú lateral en dispositivos móviles -->
+                <a href="#" data-target="mobile-nav" class="sidenav-trigger"><i class="material-icons">menu</i></a>
+
+                <!-- Menú de escritorio (derecha) -->
+                <ul class="right hide-on-med-and-down">
+                    @if (isLogged)
+                    {
+                        <li class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")">
+                            <a asp-controller="Home" asp-action="Dashboard"><i
+                                    class="material-icons left">dashboard</i>Dashboard</a>
+                        </li>
+                        <li
+                            class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Asistencia" && ViewContext.RouteData.Values["action"]?.ToString() == "ControlAsistencia" ? "active" : "")">
+                            <a asp-controller="Asistencia" asp-action="ControlAsistencia"><i
+                                    class="material-icons left">playlist_add_check</i>Toma Asistencia</a>
+                        </li>
+                        <li
+                            class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Asistencia" && ViewContext.RouteData.Values["action"]?.ToString() == "ReporteAsistencias" ? "active" : "")">
+                            <a asp-controller="Asistencia" asp-action="ReporteAsistencias"><i
+                                    class="material-icons left">poll</i>Reportes</a>
+                        </li>
+                        <li>
+                            <a asp-controller="Account" asp-action="Logout"
+                                class="btn waves-effect waves-light red darken-3"><i
+                                    class="material-icons left">exit_to_app</i>Salir (@userName)</a>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Account" ? "active" : "")">
+                            <a asp-controller="Account" asp-action="Login"
+                                class="btn waves-effect waves-light teal accent-4"><i
+                                    class="material-icons left">vpn_key</i>Login</a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Menú de navegación lateral (Sidenav) para dispositivos móviles y secundario para escritorio -->
+        <ul class="sidenav" id="mobile-nav">
+            <li>
+                <div class="user-view indigo darken-3 white-text" style="padding: 24px 16px; margin-bottom: 8px;">
+                    <div class="background">
+                        <!-- Fondo opcional -->
+                    </div>
+                    <span class="white-text name" style="font-weight: 700; font-size: 1.3rem;">
+                        @(isLogged ? userName : "Invitado")
+                    </span>
+                    <span class="teal-text text-lighten-3 email">
+                        @(isLogged ? (userRole == "1" ? "Administrador" : "Profesor") : "Por favor, inicie sesión")
+                    </span>
+                </div>
+            </li>
+
+            @if (isLogged)
+            {
+                <li class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")">
+                    <a asp-controller="Home" asp-action="Dashboard"><i
+                            class="material-icons indigo-text">dashboard</i>Dashboard</a>
+                </li>
+
+                @if (userRole == "1") // Solo Administrador
+                {
+                    <li class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Estudiantes" ? "active" : "")">
+                        <a asp-controller="Estudiantes" asp-action="AdministrarEstudiantes"><i
+                                class="material-icons indigo-text">people</i>Estudiantes</a>
+                    </li>
+                    <li class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Asignaturas" ? "active" : "")">
+                        <a asp-controller="Asignaturas" asp-action="AdministrarAsignaturas"><i
+                                class="material-icons indigo-text">book</i>Asignaturas</a>
+                    </li>
+                    <li class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Cursos" ? "active" : "")">
+                        <a asp-controller="Cursos" asp-action="AdministrarCursos"><i class="material-icons indigo-text">school</i>Cursos</a>
+                    </li>
+                    <li class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Profesores" ? "active" : "")">
+                        <a asp-controller="Profesores" asp-action="AdministrarProfesores"><i
+                                class="material-icons indigo-text">assignment_ind</i>Profesores</a>
+                    </li>
+                    <li class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Cargas" ? "active" : "")">
+                        <a asp-controller="Cargas" asp-action="AdministrarCargas"><i class="material-icons indigo-text">work</i>Cargas
+                            Académicas</a>
+                    </li>
+                }
+
+                <li class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Asistencia" && ViewContext.RouteData.Values["action"]?.ToString() == "ControlAsistencia" ? "active" : "")">
+                    <a asp-controller="Asistencia" asp-action="ControlAsistencia"><i
+                            class="material-icons indigo-text">playlist_add_check</i>Tomar Asistencia</a>
+                </li>
+                <li class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Asistencia" && ViewContext.RouteData.Values["action"]?.ToString() == "ReporteAsistencias" ? "active" : "")">
+                    <a asp-controller="Asistencia" asp-action="ReporteAsistencias"><i
+                            class="material-icons indigo-text">poll</i>Reporte de Asistencia</a>
+                </li>
+                <li>
+                    <div class="divider"></div>
+                </li>
+                <li>
+                    <a asp-controller="Account" asp-action="Logout"><i
+                            class="material-icons red-text">exit_to_app</i>Cerrar Sesión</a>
+                </li>
+            }
+            else
+            {
+                <li class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Account" ? "active" : "")">
+                    <a asp-controller="Account" asp-action="Login"><i
+                            class="material-icons indigo-text">lock_open</i>Iniciar Sesión</a>
+                </li>
+            }
+        </ul>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main style="padding-top: 20px; padding-bottom: 40px;">
+        <div class="container">
+            <!-- Título de la sección actual cargado desde la vista -->
+            <div class="row">
+                <div class="col s12">
+                    <h4 class="header-title-page">@ViewData["Title"]</h4>
+                    <p class="grey-text text-darken-1">Sistema de Asistencia y Gestión Escolar</p>
+                    <div class="divider" style="margin-bottom: 20px;"></div>
+                </div>
+            </div>
+
+            <!-- Mostrar notificaciones de éxito o error si existen -->
+            @if (TempData["Success"] != null)
+            {
+                <div class="card-panel green lighten-4 green-text text-darken-4" style="border-radius: 8px; margin-bottom: 20px; font-weight: 500;">
+                    <i class="material-icons left">check_circle</i> @TempData["Success"]
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="card-panel red lighten-4 red-text text-darken-4" style="border-radius: 8px; margin-bottom: 20px; font-weight: 500;">
+                    <i class="material-icons left">error</i> @TempData["Error"]
+                </div>
+            }
+
+            <!-- Renderizado dinámico del cuerpo de cada vista Razor -->
+            @RenderBody()
+        </div>
+    </main>
+
+    <!-- Pie de página (Footer) de Materialize -->
+    <footer class="page-footer indigo darken-4" style="padding-top: 10px;">
+        <div class="footer-copyright">
+            <div class="container center-align">
+                &copy; @DateTime.Now.Year - Gestión de Asistencias Escolar
+            </div>
+        </div>
+    </footer>
+
+    <!-- jQuery (Requerido por DataTables) -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+
+    <!-- DataTables & Buttons Extensions JS -->
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+
+    <!-- ZXing QR Scanner JS -->
+    <script src="https://unpkg.com/@@zxing/library@@0.19.1/umd/index.min.js"></script>
+
+    <!-- QRCode.js Generator JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <!-- Materialize JS (Librería dinámica de Materialize para comportamiento responsive) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+
+    <!-- Archivo JS personalizado para inicializar componentes globalmente -->
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <!-- Renderizado dinámico de la sección de scripts local de cada vista -->
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+
+</html>

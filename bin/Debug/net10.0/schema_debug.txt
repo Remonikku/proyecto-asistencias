@@ -1,0 +1,7 @@
+FK: fk_profesor_rol | Parent: profesores.fk_id_rol | Ref: roles.id_rol | DeleteAction: NO_ACTION
+FK: FK__asistenci__fk_id__7A672E12 | Parent: asistencias.fk_id_alumno | Ref: alumnos.id_alumno | DeleteAction: NO_ACTION
+FK: FK__alumnos__fk_id_c__628FA481 | Parent: alumnos.fk_id_curso | Ref: cursos.id_curso | DeleteAction: NO_ACTION
+FK: FK__cargas_ac__fk_id__75A278F5 | Parent: cargas_academicas.fk_id_curso | Ref: cursos.id_curso | DeleteAction: NO_ACTION
+FK: FK__cargas_ac__fk_id__74AE54BC | Parent: cargas_academicas.fk_id_asignatura | Ref: asignaturas.id_asignatura | DeleteAction: NO_ACTION
+FK: FK_cargas_academicas_profesores | Parent: cargas_academicas.fk_id_profesor | Ref: profesores.id_profesor | DeleteAction: CASCADE
+FK: FK_asistencias_cargas_academicas | Parent: asistencias.fk_id_carga | Ref: cargas_academicas.id_carga | DeleteAction: CASCADE

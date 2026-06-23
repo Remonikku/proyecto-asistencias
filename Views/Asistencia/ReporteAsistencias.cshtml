@@ -1,0 +1,510 @@
+@model IEnumerable<GestionAsistenciasWeb.Controllers.AttendanceStudentViewModel>
+@{
+    ViewData["Title"] = "Reporte de Asistencia";
+    Layout = "_Layout";
+    var selectedCursoId = ViewBag.SelectedCursoId as int? ?? 0;
+    var selectedAsignaturaId = ViewBag.SelectedAsignaturaId as int? ?? 0;
+    var selectedCursoNombre = ViewBag.SelectedCursoNombre as string ?? "Ninguno";
+    var selectedAsignaturaNombre = ViewBag.SelectedAsignaturaNombre as string ?? "Ninguna";
+}
+
+<!-- Filtros de Búsqueda (Curso y Asignatura de la BD) -->
+<div class="row">
+    <div class="col s12">
+        <div class="card-panel white" style="border-radius: 12px; padding: 25px;">
+            <h6 style="font-weight: 700; margin-top: 0; margin-bottom: 20px; color: #2e7d32;">Filtros de Reporte de Asistencia</h6>
+            
+            <form method="get" asp-controller="Asistencia" asp-action="ReporteAsistencias" id="filterForm">
+                <div class="row" style="margin-bottom: 0;">
+                    <!-- Curso -->
+                    <div class="input-field col s12 m4" style="margin-top: 5px;">
+                        <select id="curso" name="curso" onchange="document.getElementById('asignatura').value = ''; document.getElementById('filterForm').submit();">
+                            @if (ViewBag.Cursos != null)
+                            {
+                                foreach (var c in (List<Dictionary<string, object>>)ViewBag.Cursos)
+                                {
+                                    var cid = (int)c["id_curso"];
+                                    var cname = c.ContainsKey("curso_completo") ? c["curso_completo"].ToString()! : $"{c["nivel"]}° Medio {c["letra"]}";
+                                    <option value="@cid" selected="@(selectedCursoId == cid)">@cname</option>
+                                }
+                            }
+                            else
+                            {
+                                <option value="" disabled selected>No hay cursos disponibles</option>
+                            }
+                        </select>
+                        <label>Seleccionar Curso</label>
+                    </div>
+
+                    <!-- Asignatura con Horario Ligado -->
+                    <div class="input-field col s12 m4" style="margin-top: 5px;">
+                        <select id="asignatura" name="asignatura" onchange="document.getElementById('filterForm').submit();">
+                            @if (ViewBag.Asignaturas != null && ((List<Dictionary<string, object>>)ViewBag.Asignaturas).Count > 0)
+                            {
+                                foreach (var a in (List<Dictionary<string, object>>)ViewBag.Asignaturas)
+                                {
+                                    var aid = (int)a["id_asignatura"];
+                                    var aname = a["nombre_asignatura"].ToString()!;
+                                    var hInicio = "08:00";
+                                    var hFin = "09:30";
+                                    
+                                    if (a.ContainsKey("hora_inicio") && a["hora_inicio"] != null)
+                                    {
+                                        if (a["hora_inicio"] is TimeSpan ts)
+                                        {
+                                            hInicio = ts.ToString(@"hh\:mm");
+                                        }
+                                        else
+                                        {
+                                            hInicio = a["hora_inicio"].ToString()!;
+                                        }
+                                    }
+                                    
+                                    if (a.ContainsKey("hora_fin") && a["hora_fin"] != null)
+                                    {
+                                        if (a["hora_fin"] is TimeSpan ts)
+                                        {
+                                            hFin = ts.ToString(@"hh\:mm");
+                                        }
+                                        else
+                                        {
+                                            hFin = a["hora_fin"].ToString()!;
+                                        }
+                                    }
+                                    
+                                    <option value="@aid" selected="@(selectedAsignaturaId == aid)">@aname (@hInicio - @hFin)</option>
+                                }
+                            }
+                            else
+                            {
+                                <option value="" disabled selected>No hay asignaturas ligadas</option>
+                            }
+                        </select>
+                        <label>Asignatura y Horario</label>
+                    </div>
+
+                    <!-- Información de Estado actual -->
+                    <div class="col s12 m4 right-align grey-text text-darken-1" style="padding-top: 15px;">
+                        <span style="font-size: 0.9rem; display: block;">Reporte Activo:</span>
+                        <span style="font-weight: 700; font-size: 1.1rem; color: #2e7d32;">
+                            @selectedAsignaturaNombre - @selectedCursoNombre
+                        </span>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Listado de Estudiantes -->
+<div class="row">
+    <div class="col s12">
+        <div class="card-panel white" style="border-radius: 12px; padding: 25px;">
+            <div style="margin-bottom: 25px;">
+                <h5 style="font-weight: 700; margin: 0;">Resumen de Asistencia de Estudiantes</h5>
+                <p class="grey-text" style="margin: 5px 0 0 0;">Haz clic en el nombre del estudiante para ver la bitácora detallada.</p>
+            </div>
+
+            <table id="resumenAlumnosTable" class="striped highlight responsive-table">
+                <thead>
+                    <tr>
+                        <th>ID Alumno</th>
+                        <th>RUT</th>
+                        <th>Estudiante</th>
+                        <th class="center-align">Clases Asistidas</th>
+                        <th class="center-align">Promedio Semanal</th>
+                        <th class="center-align">% Asistencia Asignatura</th>
+                        <th class="center-align">% Asistencia General</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model == null || !Model.Any())
+                    {
+                        <tr>
+                            <td colspan="7" class="center-align grey-text text-darken-1" style="padding: 50px 0;">
+                                <i class="material-icons large opacity-30">person_off</i>
+                                <p style="margin: 10px 0 0 0;">No hay alumnos cargados o asignados para esta combinación de filtros.</p>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var student in Model)
+                        {
+                            <tr>
+                                <td><strong>#@student.IdAlumno</strong></td>
+                                <td>@student.Rut</td>
+                                <td class="fw-semibold">
+                                    <!-- Enlace interactivo para abrir historial detallado -->
+                                    <a href="#modal-log-@student.IdAlumno" class="modal-trigger indigo-text text-darken-3" style="text-decoration: underline; font-weight: 600;">
+                                        @student.Nombre @student.Apellido
+                                    </a>
+
+                                    <!-- Modal de Historial Detallado del Estudiante -->
+                                    <div id="modal-log-@student.IdAlumno" class="modal left-align" style="border-radius: 12px; max-width: 550px;">
+                                        <div class="modal-content">
+                                            <h5 style="font-weight: 700; color: #1a237e; margin-top: 0; margin-bottom: 5px;">Bitácora de Asistencia</h5>
+                                            <span class="grey-text text-darken-1">Estudiante: <strong>@student.Nombre @student.Apellido</strong> (RUT: @student.Rut)</span>
+                                            <div class="divider" style="margin: 15px 0;"></div>
+                                            
+                                            <div class="row" style="margin-bottom: 20px;">
+                                                <div class="col s6 m3 center-align">
+                                                    <span style="font-size: 0.8rem; color: #777; display: block;">Asistidas</span>
+                                                    <span style="font-size: 1.2rem; font-weight: 700; color: #2e7d32;">@student.DiasPresente</span>
+                                                </div>
+                                                <div class="col s6 m3 center-align">
+                                                    <span style="font-size: 0.8rem; color: #777; display: block;">Clases Totales</span>
+                                                    <span style="font-size: 1.2rem; font-weight: 700; color: #1a237e;">@student.DiasTotal</span>
+                                                </div>
+                                                <div class="col s6 m3 center-align">
+                                                    <span style="font-size: 0.8rem; color: #777; display: block;">Prom. Semanal</span>
+                                                    <span style="font-size: 1.2rem; font-weight: 700; color: #3949ab;">@student.PromedioSemanal</span>
+                                                </div>
+                                                <div class="col s6 m3 center-align">
+                                                    <span style="font-size: 0.8rem; color: #777; display: block;">% Asistencia</span>
+                                                    <span class="chip @(student.PorcentajeAsistencia >= 85 ? "green lighten-5 green-text text-darken-4" : "red lighten-5 red-text text-darken-4")" 
+                                                          style="font-weight: 700; font-size: 1rem; padding: 0 8px; height: auto; margin-top: 5px; float: none;">
+                                                        @student.PorcentajeAsistencia%
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            <h6 style="font-weight: 700; color: #1a237e; margin-bottom: 10px;">Bitácora de Asistencia Semestral</h6>
+                                            <div style="max-height: 220px; overflow-y: auto; border: 1px solid #e0e0e0; border-radius: 8px;">
+                                                <table class="striped centered">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Fecha</th>
+                                                            <th>Asignatura</th>
+                                                            <th>Estado</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @if (ViewBag.StudentLogs != null && ((Dictionary<int, List<Dictionary<string, object>>>)ViewBag.StudentLogs).ContainsKey(student.IdAlumno))
+                                                        {
+                                                            var logs = ((Dictionary<int, List<Dictionary<string, object>>>)ViewBag.StudentLogs)[student.IdAlumno];
+                                                            foreach (var log in logs)
+                                                            {
+                                                                var fechaLog = (DateTime)log["fecha"];
+                                                                var estadoLog = (bool)log["estado"];
+                                                                var asigLog = log["asignatura"].ToString();
+                                                                <tr>
+                                                                    <td>@fechaLog.ToString("dd/MM/yyyy")</td>
+                                                                    <td>@asigLog</td>
+                                                                    <td>
+                                                                        @if (estadoLog)
+                                                                        {
+                                                                            <span class="badge green white-text" style="font-weight: 600; border-radius: 4px; float: none; padding: 2px 6px; height: auto;">Presente</span>
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            <span class="badge red white-text" style="font-weight: 600; border-radius: 4px; float: none; padding: 2px 6px; height: auto;">Ausente</span>
+                                                                        }
+                                                                    </td>
+                                                                </tr>
+                                                            }
+                                                        }
+                                                        else
+                                                        {
+                                                            <tr>
+                                                                <td colspan="3" class="grey-text" style="padding: 20px 0;">No registra asistencias previas en este curso.</td>
+                                                            </tr>
+                                                        }
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer" style="padding: 0 24px 20px 24px; background: none; border: none;">
+                                            <a href="#!" class="modal-close btn-flat grey-text text-darken-1" style="font-weight: 600;">Cerrar</a>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="center-align"><strong>@student.DiasPresente</strong> / @student.DiasTotal clases</td>
+                                <td class="center-align">@student.PromedioSemanal cls/sem</td>
+                                <td class="center-align">
+                                    <span class="chip @(student.PorcentajeAsistencia >= 85 ? "green lighten-5 green-text text-darken-4" : "red lighten-5 red-text text-darken-4")" style="font-weight: 700;">
+                                        @student.PorcentajeAsistencia%
+                                    </span>
+                                </td>
+                                <td class="center-align">
+                                    <span class="chip grey lighten-4 grey-text text-darken-3" style="font-weight: 600;">
+                                        @student.PorcentajeAsistenciaGeneral%
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Resumen Estadístico de Historial del Curso -->
+@if (ViewBag.Historial != null && ((List<Dictionary<string, object>>)ViewBag.Historial).Count > 0)
+{
+    <div class="row" style="margin-top: 30px;">
+        <div class="col s12">
+            <div class="card-panel white" style="border-radius: 12px; padding: 25px;">
+                <h6 style="font-weight: 700; margin-top: 0; margin-bottom: 20px; color: #2e7d32;">
+                    <i class="material-icons left">history</i> Resumen de Fechas Registradas
+                </h6>
+                <table id="fechasTable" class="striped highlight responsive-table">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Alumnos Presentes</th>
+                            <th>Alumnos Ausentes</th>
+                            <th>Total Matrícula</th>
+                            <th>Porcentaje Asistencia</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var h in (List<Dictionary<string, object>>)ViewBag.Historial)
+                        {
+                            var fecha = (DateTime)h["fecha"];
+                            var presentes = (int)h["presentes"];
+                            var ausentes = (int)h["ausentes"];
+                            var total = (int)h["total"];
+                            var pct = total > 0 ? Math.Round((double)presentes / total * 100, 1) : 0;
+                            <tr>
+                                <td>@fecha.ToString("dd/MM/yyyy")</td>
+                                <td><span class="green-text text-darken-3 fw-semibold">@presentes alumnos</span></td>
+                                <td><span class="red-text text-darken-3 fw-semibold">@ausentes alumnos</span></td>
+                                <td>@total alumnos</td>
+                                <td>
+                                    <span class="chip @(pct >= 85 ? "green lighten-5 green-text text-darken-4" : "orange lighten-5 orange-text text-darken-4")" style="font-weight: 600;">
+                                        @pct%
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge green white-text" style="font-weight: 600; border-radius: 4px; float: none;">Registrado</span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Panel de Exportación y Bitácora Detallada -->
+@{
+    var fechasUnicas = new List<string>();
+    if (ViewBag.DetalleAsistencia != null)
+    {
+        foreach (var item in (List<Dictionary<string, object>>)ViewBag.DetalleAsistencia)
+        {
+            var f = ((DateTime)item["fecha"]).ToString("dd/MM/yyyy");
+            if (!fechasUnicas.Contains(f))
+            {
+                fechasUnicas.Add(f);
+            }
+        }
+    }
+    
+    // Asegurar que la fecha de hoy esté en la lista por defecto
+    var hoyStr = DateTime.Now.ToString("dd/MM/yyyy");
+    if (!fechasUnicas.Contains(hoyStr))
+    {
+        fechasUnicas.Insert(0, hoyStr);
+    }
+}
+
+@if (Model != null && Model.Any())
+{
+<div class="row" style="margin-top: 30px;">
+    <div class="col s12">
+        <div class="card-panel white" style="border-radius: 12px; padding: 25px;">
+            <h6 style="font-weight: 700; margin-top: 0; margin-bottom: 15px; color: #1a237e;">
+                <i class="material-icons left">cloud_download</i> Exportar Reportes de Asistencia
+            </h6>
+            <p class="grey-text" style="font-size: 0.9rem; margin-bottom: 20px;">
+                Selecciona la fecha específica del reporte o descarga el historial completo de este curso y asignatura.
+            </p>
+            <div class="row" style="margin-bottom: 0; display: flex; align-items: center; flex-wrap: wrap;">
+                <div class="input-field col s12 m5" style="margin-top: 5px;">
+                    <select id="exportDateSelect">
+                        <option value="all">Todas las fechas (Historial Completo)</option>
+                        @foreach (var fechaStr in fechasUnicas)
+                        {
+                            var esHoy = fechaStr == hoyStr;
+                            <option value="@fechaStr" selected="@esHoy">Reporte del Día: @fechaStr</option>
+                        }
+                    </select>
+                    <label>Seleccionar Fecha de Reporte</label>
+                </div>
+                <div class="col s12 m7" style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px;">
+                    <button type="button" id="btnExportCSV" class="btn waves-effect waves-light blue darken-3" style="border-radius: 8px; font-weight: 600; height: 45px;">
+                        <i class="material-icons left">description</i>Exportar CSV
+                    </button>
+                    <button type="button" id="btnExportXLSX" class="btn waves-effect waves-light green darken-3" style="border-radius: 8px; font-weight: 600; height: 45px;">
+                        <i class="material-icons left">table_view</i>Exportar Excel
+                    </button>
+                    <button type="button" id="btnExportPDF" class="btn waves-effect waves-light red darken-3" style="border-radius: 8px; font-weight: 600; height: 45px;">
+                        <i class="material-icons left">picture_as_pdf</i>Exportar PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row" style="margin-top: 30px;">
+    <div class="col s12">
+        <div class="card-panel white" style="border-radius: 12px; padding: 25px;">
+            <h6 style="font-weight: 700; margin-top: 0; margin-bottom: 20px; color: #1a237e;">
+                <i class="material-icons left">assignment</i> Detalle Histórico de Asistencias
+            </h6>
+            <table id="detalleTable" class="striped highlight responsive-table">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>RUT</th>
+                        <th>Estudiante</th>
+                        <th>Estado de Asistencia</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (ViewBag.DetalleAsistencia != null)
+                    {
+                        foreach (var item in (List<Dictionary<string, object>>)ViewBag.DetalleAsistencia)
+                        {
+                            var fecha = ((DateTime)item["fecha"]).ToString("dd/MM/yyyy");
+                            var rut = item["rut"].ToString();
+                            var estudiante = $"{item["nombre"]} {item["apellido"]}";
+                            var estado = (bool)item["estado"];
+                            <tr>
+                                <td>@fecha</td>
+                                <td>@rut</td>
+                                <td>@estudiante</td>
+                                <td>
+                                    @if (estado)
+                                    {
+                                        <span class="chip green lighten-5 green-text text-darken-4" style="font-weight: 700; float: none;">Presente</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="chip red lighten-5 red-text text-darken-4" style="font-weight: 700; float: none;">Ausente</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            @if (Model != null && Model.Any())
+            {
+                <text>
+                // Inicializar desplegable de exportación de Materialize
+                M.FormSelect.init(document.querySelector('#exportDateSelect'));
+
+                // 1. Inicializar DataTable Resumen Alumnos
+                $('#resumenAlumnosTable').DataTable({
+                    language: {
+                        url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json'
+                    },
+                    pageLength: 10,
+                    dom: 'lfrtip'
+                });
+
+                // 2. Inicializar DataTable Fechas
+                if ($('#fechasTable').length) {
+                    $('#fechasTable').DataTable({
+                        language: {
+                            url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json'
+                        },
+                        pageLength: 5,
+                        order: [[0, 'desc']],
+                        dom: 'lfrtip'
+                    });
+                }
+
+                // 3. Inicializar DataTable Detalle de Asistencias con botones de exportación ocultos
+                let tableDetalle = $('#detalleTable').DataTable({
+                    language: {
+                        url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json'
+                    },
+                    pageLength: 25,
+                    order: [[0, 'desc'], [2, 'asc']],
+                    dom: 'Brtip',
+                    buttons: [
+                        {
+                            extend: 'csvHtml5',
+                            title: 'Reporte_Asistencia_' + @Json.Serialize(selectedCursoNombre.Replace(" ", "_")) + '_' + @Json.Serialize(selectedAsignaturaNombre.Replace(" ", "_")),
+                            bom: true
+                        },
+                        {
+                            extend: 'excelHtml5',
+                            title: 'Reporte de Asistencia - ' + @Json.Serialize(selectedCursoNombre) + ' - ' + @Json.Serialize(selectedAsignaturaNombre),
+                            sheetName: 'Asistencias'
+                        },
+                        {
+                            extend: 'pdfHtml5',
+                            title: 'Reporte de Asistencia\n' + @Json.Serialize(selectedCursoNombre) + ' - ' + @Json.Serialize(selectedAsignaturaNombre),
+                            orientation: 'portrait',
+                            pageSize: 'LETTER',
+                            customize: function (doc) {
+                                // Ajustar anchos de columnas: Fecha, RUT, Nombre, Estado
+                                doc.content[1].table.widths = ['25%', '25%', '35%', '15%'];
+                                doc.styles.tableHeader.fillColor = '#1a237e';
+                                doc.styles.tableHeader.color = 'white';
+                                doc.styles.tableHeader.alignment = 'center';
+                                doc.styles.title.alignment = 'center';
+                                doc.styles.title.color = '#1a237e';
+                            }
+                        }
+                    ]
+                });
+
+                // Filtro dinámico por fecha
+                function applyDateFilter() {
+                    let selectedVal = $('#exportDateSelect').val();
+                    if (selectedVal === 'all') {
+                        tableDetalle.column(0).search('').draw();
+                    } else {
+                        // Match exacto en la columna 0 (Fecha) usando expresión regular
+                        tableDetalle.column(0).search('^' + selectedVal + '$', true, false).draw();
+                    }
+                }
+
+                // Aplicar filtro por defecto al cargar (que seleccionará hoy si hoy existe)
+                applyDateFilter();
+
+                // Cambiar filtro cuando el usuario seleccione otra fecha
+                $('#exportDateSelect').change(function() {
+                    applyDateFilter();
+                    let txt = $(this).val() === 'all' ? 'Historial Completo' : $(this).val();
+                    M.toast({html: '<i class="material-icons left">filter_alt</i> Filtro aplicado: ' + txt, classes: 'indigo darken-4 rounded'});
+                });
+
+                // Disparar las exportaciones desde nuestros botones estilizados
+                $('#btnExportCSV').click(function() {
+                    tableDetalle.button('.buttons-csv').trigger();
+                    M.toast({html: '<i class="material-icons left">check_circle</i> CSV generado y descargado', classes: 'green darken-2 rounded'});
+                });
+
+                $('#btnExportXLSX').click(function() {
+                    tableDetalle.button('.buttons-excel').trigger();
+                    M.toast({html: '<i class="material-icons left">check_circle</i> Excel (XLSX) generado y descargado', classes: 'green darken-2 rounded'});
+                });
+
+                $('#btnExportPDF').click(function() {
+                    tableDetalle.button('.buttons-pdf').trigger();
+                    M.toast({html: '<i class="material-icons left">check_circle</i> PDF generado y descargado', classes: 'green darken-2 rounded'});
+                });
+                </text>
+            }
+        });
+    </script>
+}

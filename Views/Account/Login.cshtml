@@ -1,0 +1,66 @@
+@{
+    ViewData["Title"] = "Iniciar Sesión";
+
+
+
+
+
+
+
+    Layout = "_Layout";
+}
+
+<div class="row" style="margin-top: 40px;">
+    <div class="col s12 m8 offset-m2 l6 offset-l3">
+        <!-- Tarjeta de Login (Card-panel de Materialize) -->
+        <div class="card-panel white z-depth-2" style="border-radius: 12px; padding: 40px 30px;">
+            <div class="center-align" style="margin-bottom: 30px;">
+                <!-- Icono de Seguridad en círculo de color -->
+                <div class="indigo lighten-5 indigo-text text-darken-4 center-align"
+                    style="width: 80px; height: 80px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 15px;">
+                    <i class="material-icons" style="font-size: 40px;">lock_outline</i>
+                </div>
+                <h5 class="fw-bold" style="margin: 0; font-weight: 700;">Bienvenido al sistema de
+                    asistencias</h5>
+                <p class="grey-text">Introduce tus credenciales para ingresar</p>
+            </div>
+
+            <!-- Mostrar mensaje de error si el controlador reporta credenciales incorrectas -->
+            @if (TempData["Error"] != null)
+            {
+                <div class="card-panel red lighten-5 red-text text-darken-4"
+                    style="padding: 15px; border-radius: 8px; border: 1px solid #ffcdd2; margin-bottom: 25px;">
+                    <i class="material-icons left">error_outline</i>
+                    <span>@TempData["Error"]</span>
+                </div>
+            }
+
+            <!-- Formulario de inicio de sesión -->
+            <form asp-controller="Account" asp-action="Login" method="post">
+
+                <!-- Campo de Nombre de usuario -->
+                <div class="input-field" style="margin-bottom: 25px;">
+                    <i class="material-icons prefix indigo-text text-darken-4">person</i>
+                    <input type="text" id="txtUsuario" name="txtUsuario" required class="validate" />
+                    <label for="txtUsuario">Nombre de usuario</label>
+                </div>
+
+                <!-- Campo de Contraseña -->
+                <div class="input-field" style="margin-bottom: 30px;">
+                    <i class="material-icons prefix indigo-text text-darken-4">vpn_key</i>
+                    <input type="password" id="txtPassword" name="txtPassword" required class="validate" />
+                    <label for="txtPassword">Contraseña</label>
+                </div>
+
+                <!-- Botón de Envío -->
+                <div class="center-align">
+                    <button type="submit" class="btn-large waves-effect waves-light indigo darken-4"
+                        style="width: 100%; border-radius: 8px; font-weight: 600;">
+                        <span>Ingresar</span>
+                        <i class="material-icons right">arrow_forward</i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

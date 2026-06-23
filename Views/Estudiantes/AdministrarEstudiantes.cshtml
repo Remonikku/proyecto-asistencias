@@ -1,0 +1,293 @@
+@model IEnumerable<GestionAsistenciasWeb.Controllers.StudentViewModel>
+@{
+    ViewData["Title"] = "Administrar Estudiantes";
+    Layout = "_Layout";
+}
+
+<div class="row">
+    <!-- Listado de Estudiantes (Lado Izquierdo) -->
+    <div class="col s12 l8">
+        <div class="card-panel white" style="border-radius: 12px; padding: 25px;">
+            <h5 style="font-weight: 700; margin-top: 0; margin-bottom: 20px;">Estudiantes Registrados</h5>
+            
+            <table class="striped highlight responsive-table">
+                <thead>
+                    <tr>
+                        <th>RUT</th>
+                        <th>Nombre</th>
+                        <th>Apellido</th>
+                        <th>Curso</th>
+                        <th>Año</th>
+                        <th class="center-align">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model == null || !Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="center-align grey-text text-darken-1" style="padding: 40px 0;">
+                                <i class="material-icons large opacity-30">person_off</i>
+                                <p style="margin: 10px 0 0 0;">No hay estudiantes registrados en el sistema.</p>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var estudiante in Model)
+                        {
+                            <tr>
+                                <td>@estudiante.Rut</td>
+                                <td class="fw-semibold">@estudiante.Nombre</td>
+                                <td>@estudiante.Apellido</td>
+                                <td>
+                                    <span class="chip indigo lighten-5 indigo-text text-darken-4" style="font-weight: 600;">
+                                        @estudiante.Nivel° Medio @estudiante.Letra
+                                    </span>
+                                </td>
+                                <td>@estudiante.AnioLectivo</td>
+                                <td class="center-align" style="white-space: nowrap;">
+                                    <!-- Botón para abrir modal de edición -->
+                                    <a class="btn-flat blue-text text-darken-2 modal-trigger waves-effect" href="#modal-edit-@estudiante.IdAlumno" style="padding: 0 10px;" title="Editar Estudiante">
+                                        <i class="material-icons">edit</i>
+                                    </a>
+
+                                    <!-- Formulario para eliminar estudiante por ID -->
+                                    <form asp-controller="Estudiantes" asp-action="Eliminar" method="post" style="display: inline;" onsubmit="return confirm('¿Estás seguro de que deseas eliminar a este estudiante?');">
+                                        <input type="hidden" name="idAlumno" value="@estudiante.IdAlumno" />
+                                        <button type="submit" class="btn-flat red-text text-darken-2 waves-effect waves-red" style="padding: 0 10px;" title="Eliminar Alumno">
+                                            <i class="material-icons">delete</i>
+                                        </button>
+                                    </form>
+
+                                    <!-- Modal de Edición de Estudiante -->
+                                    <div id="modal-edit-@estudiante.IdAlumno" class="modal left-align" style="border-radius: 12px; max-width: 500px; overflow-y: visible;">
+                                        <form asp-controller="Estudiantes" asp-action="Editar" method="post">
+                                            <div class="modal-content">
+                                                <h5 style="font-weight: 700; color: #1a237e; margin-top: 0; margin-bottom: 25px;">Editar Estudiante</h5>
+                                                <input type="hidden" name="idAlumno" value="@estudiante.IdAlumno" />
+
+                                                <!-- Nombre -->
+                                                <div class="input-field">
+                                                    <input type="text" id="edit-nom-@estudiante.IdAlumno" name="txtNombre" value="@estudiante.Nombre" required class="validate" />
+                                                    <label for="edit-nom-@estudiante.IdAlumno" class="active">Nombre</label>
+                                                </div>
+
+                                                <!-- Apellidos -->
+                                                <div class="input-field" style="margin-top: 20px;">
+                                                    <input type="text" id="edit-ape-@estudiante.IdAlumno" name="txtApellidos" value="@estudiante.Apellido" required class="validate" />
+                                                    <label for="edit-ape-@estudiante.IdAlumno" class="active">Apellidos</label>
+                                                </div>
+
+                                                <!-- RUT -->
+                                                <div class="input-field" style="margin-top: 20px;">
+                                                    <input type="text" id="edit-rut-@estudiante.IdAlumno" name="txtRut" value="@estudiante.Rut" required class="validate" />
+                                                    <label for="edit-rut-@estudiante.IdAlumno" class="active">RUT</label>
+                                                </div>
+
+                                                <!-- Fecha de Nacimiento -->
+                                                <div class="input-field" style="margin-top: 20px;">
+                                                    <input type="date" id="edit-fnac-@estudiante.IdAlumno" name="clndFechaNacimiento" value="@estudiante.FechaNacimiento" class="validate" />
+                                                    <label for="edit-fnac-@estudiante.IdAlumno" class="active">Fecha de Nacimiento</label>
+                                                </div>
+
+                                                <!-- Curso -->
+                                                <div class="input-field" style="margin-top: 25px;">
+                                                    <select id="edit-curso-@estudiante.IdAlumno" name="cmbCurso" required>
+                                                        @if (ViewBag.Cursos != null)
+                                                        {
+                                                            foreach (var curso in (List<Dictionary<string, object>>)ViewBag.Cursos)
+                                                            {
+                                                                <option value="@curso["id_curso"]" selected="@(estudiante.IdCurso == (int)curso["id_curso"])">
+                                                                    @curso["nivel"]° Medio @curso["letra"] (@curso["año_lectivo"])
+                                                                </option>
+                                                            }
+                                                        }
+                                                    </select>
+                                                    <label>Curso Asignado</label>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer" style="padding: 0 24px 20px 24px; background: none; border: none; display: flex; justify-content: flex-end; gap: 10px; height: auto;">
+                                                <a href="#!" class="modal-close btn-flat grey-text text-darken-1" style="font-weight: 600; margin: 0;">Cancelar</a>
+                                                <button type="submit" class="btn waves-effect waves-light indigo darken-4" style="border-radius: 8px; font-weight: 600; margin: 0;">Guardar</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Formulario para Agregar Estudiantes (Lado Derecho) -->
+    <div class="col s12 l4">
+        <div class="card-panel white" style="border-radius: 12px; padding: 25px;">
+            <h5 style="font-weight: 700; margin-top: 0; margin-bottom: 25px;">Registrar Alumno</h5>
+            
+            <form asp-controller="Estudiantes" asp-action="Agregar" method="post">
+                <!-- Nombre -->
+                <div class="input-field">
+                    <input type="text" id="txtNombre" name="txtNombre" required class="validate" />
+                    <label for="txtNombre">Nombre</label>
+                </div>
+
+                <!-- Apellidos -->
+                <div class="input-field" style="margin-top: 20px;">
+                    <input type="text" id="txtApellidos" name="txtApellidos" required class="validate" />
+                    <label for="txtApellidos">Apellidos</label>
+                </div>
+
+                <!-- RUT -->
+                <div class="input-field" style="margin-top: 20px; margin-bottom: 25px;">
+                    <input type="text" id="txtRut" name="txtRut" required class="validate" placeholder="Ej: 19.345.678-K" />
+                    <label for="txtRut" class="active">RUT</label>
+                    <span id="rut-validation-msg" style="font-size: 0.8rem; font-weight: 600; display: block; margin-top: 5px;"></span>
+                </div>
+
+                <!-- Fecha de Nacimiento -->
+                <div class="input-field" style="margin-top: 25px;">
+                    <input type="date" id="clndFechaNacimiento" name="clndFechaNacimiento" class="validate" />
+                    <label for="clndFechaNacimiento" class="active">Fecha de Nacimiento</label>
+                </div>
+
+                <!-- Selección de Curso Dinámico de la BD -->
+                <div class="input-field" style="margin-top: 25px; margin-bottom: 30px;">
+                    <select id="cmbCurso" name="cmbCurso" required>
+                        <option value="" disabled selected>Selecciona un Curso</option>
+                        @if (ViewBag.Cursos != null)
+                        {
+                            foreach (var curso in (List<Dictionary<string, object>>)ViewBag.Cursos)
+                            {
+                                <option value="@curso["id_curso"]">@curso["nivel"]° Medio @curso["letra"] (@curso["año_lectivo"])</option>
+                            }
+                        }
+                    </select>
+                    <label>Curso Asignado</label>
+                </div>
+
+                <!-- Botón de Enviar -->
+                <button type="submit" class="btn waves-effect waves-light indigo darken-4 w-100" style="border-radius: 8px; height: 45px; font-weight: 600;">
+                    <i class="material-icons left">person_add</i>Registrar Alumno
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var txtRut = document.getElementById('txtRut');
+            var msgSpan = document.getElementById('rut-validation-msg');
+            var form = txtRut.closest('form');
+
+            txtRut.addEventListener('input', function (e) {
+                var value = e.target.value;
+                var clean = value.replace(/[^0-9kK]/g, '');
+                
+                if (clean.length > 9) {
+                    clean = clean.slice(0, 9);
+                }
+                
+                var formatted = "";
+                if (clean.length > 1) {
+                    var cuerpo = clean.slice(0, -1);
+                    var dv = clean.slice(-1).toUpperCase();
+                    
+                    var cuerpoFormateado = "";
+                    var count = 0;
+                    for (var i = cuerpo.length - 1; i >= 0; i--) {
+                        cuerpoFormateado = cuerpo.charAt(i) + cuerpoFormateado;
+                        count++;
+                        if (count % 3 === 0 && i > 0) {
+                            cuerpoFormateado = "." + cuerpoFormateado;
+                        }
+                    }
+                    formatted = cuerpoFormateado + "-" + dv;
+                } else {
+                    formatted = clean.toUpperCase();
+                }
+                
+                e.target.value = formatted;
+                validateRealTime(clean, formatted);
+            });
+
+            function validarRut(rutCompleto) {
+                if (!rutCompleto) return false;
+                var rutClean = rutCompleto.replace(/[^0-9kK]/g, '');
+                if (rutClean.length < 2) return false;
+                
+                var cuerpo = rutClean.slice(0, -1);
+                var dv = rutClean.slice(-1).toUpperCase();
+                
+                var suma = 0;
+                var multiplo = 2;
+                
+                for (var i = cuerpo.length - 1; i >= 0; i--) {
+                    suma += multiplo * parseInt(cuerpo.charAt(i), 10);
+                    multiplo = multiplo < 7 ? multiplo + 1 : 2;
+                }
+                
+                var dvEsperado = 11 - (suma % 11);
+                if (dvEsperado === 11) {
+                    dvEsperado = '0';
+                } else if (dvEsperado === 10) {
+                    dvEsperado = 'K';
+                } else {
+                    dvEsperado = dvEsperado.toString();
+                }
+                
+                return dv === dvEsperado;
+            }
+
+            function validateRealTime(clean, formatted) {
+                if (clean.length === 0) {
+                    msgSpan.innerHTML = "";
+                    txtRut.style.borderBottom = "";
+                    txtRut.style.boxShadow = "";
+                    return;
+                }
+                
+                if (clean.length < 2) {
+                    msgSpan.innerHTML = "Incompleto";
+                    msgSpan.style.color = "#ef6c00"; // Orange
+                    txtRut.style.borderBottom = "2px solid #ef6c00";
+                    txtRut.style.boxShadow = "0 1px 0 0 #ef6c00";
+                    return;
+                }
+                
+                if (validarRut(formatted)) {
+                    msgSpan.innerHTML = "✓ RUT Válido";
+                    msgSpan.style.color = "#2e7d32"; // Green
+                    txtRut.style.borderBottom = "2px solid #2e7d32";
+                    txtRut.style.boxShadow = "0 1px 0 0 #2e7d32";
+                } else {
+                    if (clean.length >= 8) {
+                        msgSpan.innerHTML = "✗ RUT Inválido";
+                        msgSpan.style.color = "#c62828"; // Red
+                        txtRut.style.borderBottom = "2px solid #c62828";
+                        txtRut.style.boxShadow = "0 1px 0 0 #c62828";
+                    } else {
+                        msgSpan.innerHTML = "Escribiendo...";
+                        msgSpan.style.color = "#ef6c00"; // Orange
+                        txtRut.style.borderBottom = "2px solid #ef6c00";
+                        txtRut.style.boxShadow = "0 1px 0 0 #ef6c00";
+                    }
+                }
+            }
+
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    var value = txtRut.value;
+                    if (!validarRut(value)) {
+                        e.preventDefault();
+                        M.toast({html: '<i class="material-icons left">error</i> El RUT ingresado es inválido.', classes: 'red darken-4 white-text'});
+                        txtRut.focus();
+                    }
+                });
+            }
+        });
+    </script>
+}

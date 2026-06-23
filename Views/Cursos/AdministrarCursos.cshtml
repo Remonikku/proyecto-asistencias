@@ -1,0 +1,192 @@
+@model IEnumerable<GestionAsistenciasWeb.Controllers.CourseViewModel>
+@{
+    ViewData["Title"] = "Administrar Cursos";
+    Layout = "_Layout";
+}
+
+<div class="row">
+    <!-- Listado de Cursos (Lado Izquierdo) -->
+    <div class="col s12 l8">
+        <div class="card-panel white" style="border-radius: 12px; padding: 25px;">
+            <h5 style="font-weight: 700; margin-top: 0; margin-bottom: 20px;">Cursos Activos</h5>
+            
+            <table class="striped highlight responsive-table">
+                <thead>
+                    <tr>
+                        <th>Nivel</th>
+                        <th class="center-align">Paralelo</th>
+                        <th>Año Lectivo</th>
+                        <th>Estudiantes / Cupo</th>
+                        <th class="center-align">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model == null || !Model.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="center-align grey-text" style="padding: 40px 0;">
+                                <i class="material-icons large opacity-30">school</i>
+                                <p style="margin: 10px 0 0 0;">No hay cursos registrados.</p>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var course in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@course.Nivel° Medio</td>
+                                <td class="center-align">
+                                    <span class="chip indigo darken-4 white-text" style="font-weight: 700; border-radius: 4px;">
+                                        @course.Letra
+                                    </span>
+                                </td>
+                                <td>@course.AnioLectivo</td>
+                                <td>
+                                    <a href="#modal-students-@course.Id" class="modal-trigger text-darken-2 fw-semibold" style="text-decoration: underline; color: #1a237e;">
+                                        @course.CantidadEstudiantes / @course.Cupo
+                                    </a>
+                                </td>
+                                <td class="center-align" style="white-space: nowrap;">
+                                    <!-- Botón para ver estudiantes -->
+                                    <a class="btn-flat green-text text-darken-2 modal-trigger waves-effect" href="#modal-students-@course.Id" style="padding: 0 10px;" title="Ver Estudiantes">
+                                        <i class="material-icons">people</i>
+                                    </a>
+
+                                    <!-- Botón para abrir modal de edición -->
+                                    <a class="btn-flat blue-text text-darken-2 modal-trigger waves-effect" href="#modal-edit-@course.Id" style="padding: 0 10px;" title="Editar Curso">
+                                        <i class="material-icons">edit</i>
+                                    </a>
+
+                                    <!-- Formulario para eliminar curso por ID -->
+                                    <form asp-controller="Cursos" asp-action="Eliminar" method="post" style="display: inline;" onsubmit="return confirm('¿Estás seguro de que deseas eliminar este curso?');">
+                                        <input type="hidden" name="idCurso" value="@course.Id" />
+                                        <button type="submit" class="btn-flat red-text text-darken-2 waves-effect waves-red" style="padding: 0 10px;" title="Eliminar Curso">
+                                            <i class="material-icons">delete</i>
+                                        </button>
+                                    </form>
+
+                                    <!-- Modal de Estudiantes del Curso -->
+                                    <div id="modal-students-@course.Id" class="modal modal-fixed-footer left-align" style="border-radius: 12px; max-width: 600px; height: 80%; overflow-y: visible;">
+                                         <div class="modal-content">
+                                             <h5 style="font-weight: 700; color: #1a237e; margin-top: 0; margin-bottom: 5px;">Estudiantes Registrados</h5>
+                                             <p class="grey-text text-darken-1" style="margin-bottom: 25px;">Curso: @course.Nivel° Medio @course.Letra (@course.AnioLectivo)</p>
+                                             
+                                             @if (course.Estudiantes == null || !course.Estudiantes.Any())
+                                             {
+                                                 <div class="center-align grey-text" style="padding: 40px 0;">
+                                                     <i class="material-icons large opacity-30">people_outline</i>
+                                                     <p style="margin: 10px 0 0 0;">No hay estudiantes registrados en este curso.</p>
+                                                 </div>
+                                             }
+                                             else
+                                             {
+                                                 <table class="striped highlight">
+                                                     <thead>
+                                                         <tr>
+                                                             <th>RUT</th>
+                                                             <th>Nombre</th>
+                                                             <th>Apellido</th>
+                                                             <th>F. Nacimiento</th>
+                                                         </tr>
+                                                     </thead>
+                                                     <tbody>
+                                                         @foreach (var student in course.Estudiantes)
+                                                         {
+                                                             <tr>
+                                                                 <td class="fw-semibold">@student.Rut</td>
+                                                                 <td>@student.Nombre</td>
+                                                                 <td>@student.Apellido</td>
+                                                                 <td>@student.FechaNacimiento</td>
+                                                             </tr>
+                                                         }
+                                                     </tbody>
+                                                 </table>
+                                             }
+                                         </div>
+                                         <div class="modal-footer" style="padding: 0 24px 20px 24px; background: none; border: none; display: flex; justify-content: flex-end; height: auto;">
+                                             <a href="#!" class="modal-close btn waves-effect waves-light indigo darken-4" style="border-radius: 8px; font-weight: 600; margin: 0;">Cerrar</a>
+                                         </div>
+                                    </div>
+
+                                    <!-- Modal de Edición de Curso -->
+                                    <div id="modal-edit-@course.Id" class="modal left-align" style="border-radius: 12px; max-width: 450px; overflow-y: visible;">
+                                        <form asp-controller="Cursos" asp-action="Editar" method="post">
+                                            <div class="modal-content">
+                                                <h5 style="font-weight: 700; color: #1a237e; margin-top: 0; margin-bottom: 25px;">Editar Curso</h5>
+                                                <input type="hidden" name="idCurso" value="@course.Id" />
+                                                
+                                                <!-- Selección de Nivel -->
+                                                <div class="input-field">
+                                                    <select id="edit-nivel-@course.Id" name="selNivel" required>
+                                                        <option value="1" selected="@(course.Nivel == "1")">1° Medio</option>
+                                                        <option value="2" selected="@(course.Nivel == "2")">2° Medio</option>
+                                                        <option value="3" selected="@(course.Nivel == "3")">3° Medio</option>
+                                                        <option value="4" selected="@(course.Nivel == "4")">4° Medio</option>
+                                                    </select>
+                                                    <label>Nivel de Enseñanza</label>
+                                                </div>
+                                                
+                                                <!-- Letra / Paralelo -->
+                                                <div class="input-field" style="margin-top: 25px;">
+                                                    <input type="text" id="edit-letra-@course.Id" name="txtLetra" maxlength="1" value="@course.Letra" required class="validate" />
+                                                    <label for="edit-letra-@course.Id" class="active">Letra (Paralelo)</label>
+                                                </div>
+ 
+                                                <!-- Año Lectivo -->
+                                                <div class="input-field" style="margin-top: 25px;">
+                                                    <input type="number" id="edit-year-@course.Id" name="txtAnioLectivo" value="@course.AnioLectivo" required class="validate" />
+                                                    <label for="edit-year-@course.Id" class="active">Año Lectivo</label>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer" style="padding: 0 24px 20px 24px; background: none; border: none; display: flex; justify-content: flex-end; gap: 10px; height: auto;">
+                                                <a href="#!" class="modal-close btn-flat grey-text text-darken-1" style="font-weight: 600; margin: 0;">Cancelar</a>
+                                                <button type="submit" class="btn waves-effect waves-light indigo darken-4" style="border-radius: 8px; font-weight: 600; margin: 0;">Guardar</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Nuevo Curso (Lado Derecho) -->
+    <div class="col s12 l4">
+        <div class="card-panel white" style="border-radius: 12px; padding: 25px;">
+            <h5 style="font-weight: 700; margin-top: 0; margin-bottom: 25px;">Nuevo Curso</h5>
+            
+            <form asp-controller="Cursos" asp-action="Agregar" method="post">
+                <!-- Selección de Nivel -->
+                <div class="input-field">
+                    <select id="selNivel" name="selNivel" required>
+                        <option value="" disabled selected>Selecciona Grado</option>
+                        <option value="1">1° Medio</option>
+                        <option value="2">2° Medio</option>
+                        <option value="3">3° Medio</option>
+                        <option value="4">4° Medio</option>
+                    </select>
+                    <label>Nivel de Enseñanza</label>
+                </div>
+                
+                <!-- Letra / Paralelo -->
+                <div class="input-field" style="margin-top: 25px; margin-bottom: 30px;">
+                    <input type="text" id="txtLetra" name="txtLetra" maxlength="1" required class="validate" placeholder="Ej: A" />
+                    <label for="txtLetra" class="active">Letra (Paralelo)</label>
+                </div>
+                
+                <p class="grey-text" style="font-size: 0.85rem; margin-bottom: 20px;">
+                    Nota: El año lectivo se registrará automáticamente como el año actual. El cupo máximo de alumnos es regulado por la cantidad de inscritos.
+                </p>
+                
+                <!-- Botón de Registro -->
+                <button type="submit" class="btn waves-effect waves-light indigo darken-4 w-100" style="border-radius: 8px; height: 45px; font-weight: 600;">
+                    <i class="material-icons left">add_circle</i>Crear Curso
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

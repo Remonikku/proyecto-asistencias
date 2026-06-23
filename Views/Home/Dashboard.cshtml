@@ -1,0 +1,247 @@
+@{
+    var userRole = Context.Request.Cookies["UserRole"];
+
+
+
+
+
+
+
+    var userName = Context.Request.Cookies["UserName"] ?? "Invitado";
+
+
+
+
+
+
+
+    var isLogged = !string.IsNullOrEmpty(userRole);
+
+
+
+
+
+
+
+    Layout = "_Layout";
+
+
+
+
+
+
+
+    ViewData["Title"] = "Panel de Control";
+}
+
+
+<div class="row">
+    <div class="col s12">
+        <div class="card-panel indigo lighten-5"
+            style="border-radius: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 25px 30px; border-left: 6px solid #1a237e;">
+            <div style="margin-bottom: 10px;">
+                <h4 style="margin: 0; font-weight: 700; color: #1a237e; font-size: 1.8rem;">
+                    ¡Hola de nuevo, @(userRole == "1" ? "Administrador" : "Profesor")!
+                </h4>
+                <p class="grey-text text-darken-2" style="margin: 5px 0 0 0;">
+                    Bienvenido, <strong>@userName</strong>. Aquí tienes el estado actual del sistema escolar.
+                </p>
+            </div>
+            <div>
+                <span class="new badge green darken-1 white-text" data-badge-caption="Servidor Activo"
+                    style="font-weight: 600; padding: 6px 12px; height: auto; border-radius: 20px;"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <!-- Módulos Estadísticos en Tarjetas (Dashboard Cards) - Visible para todos -->
+    <div class="row">
+        <!-- Estudiantes -->
+        <div class="col s12 m6 l3">
+            <div class="card-panel center-align white card-panel-dashboard"
+                style="border-radius: 12px; position: relative;">
+                <i class="material-icons medium indigo-text text-darken-2">people</i>
+                <h4 style="margin: 10px 0 5px 0; font-weight: 700;">@ViewBag.TotalAlumnos</h4>
+                <p class="grey-text text-darken-1 uppercase" style="margin: 0; font-size: 0.9rem; font-weight: 500;">
+                    Estudiantes Totales</p>
+            </div>
+        </div>
+
+        <!-- Cursos -->
+        <div class="col s12 m6 l3">
+            <div class="card-panel center-align white card-panel-dashboard"
+                style="border-radius: 12px; position: relative;">
+                <i class="material-icons medium teal-text text-darken-2">school</i>
+                <h4 style="margin: 10px 0 5px 0; font-weight: 700;">@ViewBag.TotalCursos</h4>
+                <p class="grey-text text-darken-1 uppercase" style="margin: 0; font-size: 0.9rem; font-weight: 500;">Cursos
+                    Activos</p>
+            </div>
+        </div>
+
+        <!-- Profesores -->
+        <div class="col s12 m6 l3">
+            <div class="card-panel center-align white card-panel-dashboard"
+                style="border-radius: 12px; position: relative;">
+                <i class="material-icons medium amber-text text-darken-3">assignment_ind</i>
+                <h4 style="margin: 10px 0 5px 0; font-weight: 700;">@ViewBag.TotalProfesores</h4>
+                <p class="grey-text text-darken-1 uppercase" style="margin: 0; font-size: 0.9rem; font-weight: 500;">
+                    Docentes Registrados</p>
+            </div>
+        </div>
+
+        <!-- Asistencia Promedio -->
+        <div class="col s12 m6 l3">
+            <div class="card-panel center-align white card-panel-dashboard"
+                style="border-radius: 12px; position: relative;">
+                <i class="material-icons medium green-text text-darken-2">check_circle</i>
+                <h4 style="margin: 10px 0 5px 0; font-weight: 700;">@ViewBag.AsistenciaPromedio%</h4>
+                <p class="grey-text text-darken-1 uppercase" style="margin: 0; font-size: 0.9rem; font-weight: 500;">
+                    Asistencia Promedio</p>
+            </div>
+        </div>
+    </div>
+
+<div class="row" style="margin-top: 30px;">
+    <div class="col s12">
+        <h5 style="font-weight: 700;">Accesos de Gestión</h5>
+        <p class="grey-text">Selecciona una de las opciones a continuación para registrar o visualizar información en el sistema.</p>
+    </div>
+</div>
+
+<div class="row" style="display: flex; flex-wrap: wrap;">
+    @if (userRole == "1")
+    {
+        <div class="col s12 m6 l4" style="display: flex; flex-direction: column; margin-bottom: 20px;">
+            <div class="card-panel center-align white card-panel-dashboard z-depth-1"
+                style="border-radius: 12px; padding: 30px 20px !important; flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: center; margin: 0; height: 100%;">
+                <div>
+                    <div class="indigo lighten-5 indigo-text text-darken-4 center-align"
+                        style="width: 60px; height: 60px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 15px;">
+                        <i class="material-icons" style="font-size: 32px;">people</i>
+                    </div>
+                    <h5 style="font-weight: 700; margin: 8px 0 14px 0;">Administrar Estudiantes</h5>
+                    <p class="grey-text text-darken-1" style="font-size: 0.95rem; margin-bottom: 20px;">
+                        Registrar nuevos alumnos y visualizar cursos.</p>
+                </div>
+                <a asp-controller="Estudiantes" asp-action="AdministrarEstudiantes"
+                    class="btn waves-effect waves-light indigo darken-4"
+                    style="border-radius: 8px; width: 100%; max-width: 150px;">Entrar</a>
+            </div>
+        </div>
+    }
+
+    <div class="col s12 m6 l4" style="display: flex; flex-direction: column; margin-bottom: 20px;">
+        <div class="card-panel center-align white card-panel-dashboard z-depth-1"
+            style="border-radius: 12px; padding: 30px 20px !important; flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: center; margin: 0; height: 100%;">
+            <div>
+                <div class="teal lighten-5 teal-text text-darken-4 center-align"
+                    style="width: 60px; height: 60px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 15px;">
+                    <i class="material-icons" style="font-size: 32px;">playlist_add_check</i>
+                </div>
+                <h5 style="font-weight: 700; margin: 8px 0 14px 0;">Tomar Asistencia</h5>
+                <p class="grey-text text-darken-1" style="font-size: 0.95rem; margin-bottom: 20px;">
+                    Registrar la asistencia del día por curso y asignatura.</p>
+            </div>
+            <a asp-controller="Asistencia" asp-action="ControlAsistencia"
+                class="btn waves-effect waves-light teal darken-3"
+                style="border-radius: 8px; width: 100%; max-width: 150px;">Entrar</a>
+        </div>
+    </div>
+
+    <!-- Reporte de Asistencia (Accesible para todos) -->
+    <div class="col s12 m6 l4" style="display: flex; flex-direction: column; margin-bottom: 20px;">
+        <div class="card-panel center-align white card-panel-dashboard z-depth-1"
+            style="border-radius: 12px; padding: 30px 20px !important; flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: center; margin: 0; height: 100%;">
+            <div>
+                <div class="green lighten-5 green-text text-darken-4 center-align"
+                    style="width: 60px; height: 60px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 15px;">
+                    <i class="material-icons" style="font-size: 32px;">poll</i>
+                </div>
+                <h5 style="font-weight: 700; margin: 8px 0 14px 0;">Reporte de Asistencia</h5>
+                <p class="grey-text text-darken-1" style="font-size: 0.95rem; margin-bottom: 20px;">
+                    Visualizar estadísticas y bitácora de asistencia por estudiante.</p>
+            </div>
+            <a asp-controller="Asistencia" asp-action="ReporteAsistencias"
+                class="btn waves-effect waves-light green darken-3"
+                style="border-radius: 8px; width: 100%; max-width: 150px;">Entrar</a>
+        </div>
+    </div>
+
+    @if (userRole == "1")
+
+
+
+    {
+        <div class="col s12 m6 l4" style="display: flex; flex-direction: column; margin-bottom: 20px;">
+            <div class="card-panel center-align white card-panel-dashboard z-depth-1"
+                style="border-radius: 12px; padding: 30px 20px !important; flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: center; margin: 0; height: 100%;">
+                <div>
+                    <div class="amber lighten-5 orange-text text-darken-4 center-align"
+                        style="width: 60px; height: 60px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 15px;">
+                        <i class="material-icons" style="font-size: 32px;">school</i>
+                    </div>
+                    <h5 style="font-weight: 700; margin: 8px 0 14px 0;">Administrar Cursos</h5>
+                    <p class="grey-text text-darken-1" style="font-size: 0.95rem; margin-bottom: 20px;">Crear
+                        niveles de enseñanza, paralelos y definir cupos.</p>
+                </div>
+                <a asp-controller="Cursos" asp-action="AdministrarCursos"
+                    class="btn waves-effect waves-light orange darken-4"
+                    style="border-radius: 8px; width: 100%; max-width: 150px;">Entrar</a>
+            </div>
+        </div>
+
+        <div class="col s12 m6 l4" style="display: flex; flex-direction: column; margin-bottom: 20px;">
+            <div class="card-panel center-align white card-panel-dashboard z-depth-1"
+                style="border-radius: 12px; padding: 30px 20px !important; flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: center; margin: 0; height: 100%;">
+                <div>
+                    <div class="blue lighten-5 blue-text text-darken-4 center-align"
+                        style="width: 60px; height: 60px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 15px;">
+                        <i class="material-icons" style="font-size: 32px;">book</i>
+                    </div>
+                    <h5 style="font-weight: 700; margin: 8px 0 14px 0;">Asignaturas</h5>
+                    <p class="grey-text text-darken-1" style="font-size: 0.95rem; margin-bottom: 20px;">
+                        Agregar materias escolares e integrarlas al plan anual.</p>
+                </div>
+                <a asp-controller="Asignaturas" asp-action="AdministrarAsignaturas"
+                    class="btn waves-effect waves-light blue darken-4"
+                    style="border-radius: 8px; width: 100%; max-width: 150px;">Entrar</a>
+            </div>
+        </div>
+
+        <div class="col s12 m6 l4" style="display: flex; flex-direction: column; margin-bottom: 20px;">
+            <div class="card-panel center-align white card-panel-dashboard z-depth-1"
+                style="border-radius: 12px; padding: 30px 20px !important; flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: center; margin: 0; height: 100%;">
+                <div>
+                    <div class="purple lighten-5 purple-text text-darken-4 center-align"
+                        style="width: 60px; height: 60px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 15px;">
+                        <i class="material-icons" style="font-size: 32px;">assignment_ind</i>
+                    </div>
+                    <h5 style="font-weight: 700; margin: 8px 0 14px 0;">Profesores</h5>
+                    <p class="grey-text text-darken-1" style="font-size: 0.95rem; margin-bottom: 20px;">
+                        Gestionar fichas de datos de docentes y sus asignaciones.</p>
+                </div>
+                <a asp-controller="Profesores" asp-action="AdministrarProfesores"
+                    class="btn waves-effect waves-light purple darken-3"
+                    style="border-radius: 8px; width: 100%; max-width: 150px;">Entrar</a>
+            </div>
+        </div>
+
+        <div class="col s12 m6 l4" style="display: flex; flex-direction: column; margin-bottom: 20px;">
+            <div class="card-panel center-align white card-panel-dashboard z-depth-1"
+                style="border-radius: 12px; padding: 30px 20px !important; flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: center; margin: 0; height: 100%;">
+                <div>
+                    <div class="red lighten-5 red-text text-darken-4 center-align"
+                        style="width: 60px; height: 60px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 15px;">
+                        <i class="material-icons" style="font-size: 32px;">work</i>
+                    </div>
+                    <h5 style="font-weight: 700; margin: 8px 0 14px 0;">Cargas Académicas</h5>
+                    <p class="grey-text text-darken-1" style="font-size: 0.95rem; margin-bottom: 20px;">
+                        Vincular profesores a asignaturas y cursos específicos.</p>
+                </div>
+                <a asp-controller="Cargas" asp-action="AdministrarCargas" class="btn waves-effect waves-light red darken-3"
+                    style="border-radius: 8px; width: 100%; max-width: 150px;">Entrar</a>
+            </div>
+        </div>
+    }
+</div>

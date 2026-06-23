@@ -1,0 +1,152 @@
+@model IEnumerable<GestionAsistenciasWeb.Controllers.SubjectViewModel>
+@{
+    ViewData["Title"] = "Administrar Asignaturas";
+
+    Layout = "_Layout";
+}
+
+<div class="row">
+    <!-- Listado de Asignaturas (Lado Izquierdo) -->
+    <div class="col s12 l8">
+        <div class="card-panel white" style="border-radius: 12px; padding: 25px;">
+            <h5 style="font-weight: 700; margin-top: 0; margin-bottom: 20px;">Asignaturas Existentes</h5>
+
+            <table class="striped highlight responsive-table">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Asignatura</th>
+                        <th>Duración</th>
+                        <th>Horas Semanales</th>
+                        <th class="center-align">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model == null || !Model.Any())
+
+                    {
+                        <tr>
+                            <td colspan="5" class="center-align grey-text" style="padding: 40px 0;">
+                                <i class="material-icons large opacity-30">book</i>
+                                <p style="margin: 10px 0 0 0;">No hay asignaturas registradas.</p>
+                            </td>
+                        </tr>
+                    }
+
+                    else
+
+                    {
+
+                        foreach (var subject in Model)
+
+                        {
+                            <tr>
+                                <td class="indigo-text text-darken-3" style="font-weight: 700;">@subject.Codigo</td>
+                                <td class="fw-semibold">@subject.Nombre</td>
+                                <td>@subject.DuracionClase</td>
+                                <td>@subject.HorasSemanales horas</td>
+                                <td class="center-align" style="white-space: nowrap;">
+                                    <!-- Botón para abrir modal de edición -->
+                                    <a class="btn-flat blue-text text-darken-2 modal-trigger waves-effect"
+                                        href="#modal-edit-@subject.Id" style="padding: 0 10px;" title="Editar Asignatura">
+                                        <i class="material-icons">edit</i>
+                                    </a>
+
+                                    <!-- Formulario para eliminar asignatura por ID -->
+                                    <form asp-controller="Asignaturas" asp-action="Eliminar" method="post"
+                                        style="display: inline;"
+                                        onsubmit="return confirm('¿Estás seguro de que deseas eliminar esta asignatura?');">
+                                        <input type="hidden" name="idAsignatura" value="@subject.Id" />
+                                        <button type="submit" class="btn-flat red-text text-darken-2 waves-effect waves-red"
+                                            style="padding: 0 10px;" title="Eliminar Asignatura">
+                                            <i class="material-icons">delete</i>
+                                        </button>
+                                    </form>
+
+                                    <!-- Modal de Edición de Asignatura -->
+                                    <div id="modal-edit-@subject.Id" class="modal left-align"
+                                        style="border-radius: 12px; max-width: 450px; overflow-y: visible;">
+                                        <form asp-controller="Asignaturas" asp-action="Editar" method="post">
+                                            <div class="modal-content">
+                                                <h5
+                                                    style="font-weight: 700; color: #1a237e; margin-top: 0; margin-bottom: 25px;">
+                                                    Editar Asignatura</h5>
+                                                <input type="hidden" name="idAsignatura" value="@subject.Id" />
+
+                                                <div class="input-field">
+                                                    <input type="text" id="edit-nom-@subject.Id" name="txtAsignaturaNombre"
+                                                        value="@subject.Nombre" required class="validate" />
+                                                    <label for="edit-nom-@subject.Id" class="active">Nombre de
+                                                        Asignatura</label>
+                                                </div>
+
+                                                <div class="input-field" style="margin-top: 25px;">
+                                                    <input type="time" id="edit-ini-@subject.Id" name="txtHoraInicio"
+                                                        value="@subject.HoraInicio" required class="validate" />
+                                                    <label for="edit-ini-@subject.Id" class="active">Hora de Inicio</label>
+                                                </div>
+
+                                                <div class="input-field" style="margin-top: 25px;">
+                                                    <input type="time" id="edit-fin-@subject.Id" name="txtHoraFin"
+                                                        value="@subject.HoraFin" required class="validate" />
+                                                    <label for="edit-fin-@subject.Id" class="active">Hora de Término</label>
+                                                </div>
+
+                                                <div class="input-field" style="margin-top: 25px;">
+                                                    <input type="number" id="edit-horas-@subject.Id" name="numHorasSemanales"
+                                                        value="@subject.HorasSemanales" min="1" max="40" required
+                                                        class="validate" />
+                                                    <label for="edit-horas-@subject.Id" class="active">Horas Semanales</label>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer"
+                                                style="padding: 0 24px 20px 24px; background: none; border: none; display: flex; justify-content: flex-end; gap: 10px; height: auto;">
+                                                <a href="#!" class="modal-close btn-flat grey-text text-darken-1"
+                                                    style="font-weight: 600; margin: 0;">Cancelar</a>
+                                                <button type="submit" class="btn waves-effect waves-light indigo darken-4"
+                                                    style="border-radius: 8px; font-weight: 600; margin: 0;">Guardar</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Nueva Asignatura (Lado Derecho) -->
+    <div class="col s12 l4">
+        <div class="card-panel white" style="border-radius: 12px; padding: 25px;">
+            <h5 style="font-weight: 700; margin-top: 0; margin-bottom: 25px;">Nueva Asignatura</h5>
+
+            <form asp-controller="Asignaturas" asp-action="Agregar" method="post">
+                <!-- Nombre -->
+                <div class="input-field">
+                    <input type="text" id="txtAsignaturaNombre" name="txtAsignaturaNombre" required class="validate" />
+                    <label for="txtAsignaturaNombre">Nombre de Asignatura</label>
+                </div>
+
+                <!-- Horas Semanales -->
+                <div class="input-field" style="margin-top: 25px;">
+                    <input type="number" id="numHorasSemanales" name="numHorasSemanales" value="4" min="1" max="40"
+                        required class="validate" />
+                    <label for="numHorasSemanales" class="active">Horas Semanales</label>
+                </div>
+
+                <p class="grey-text" style="font-size: 0.85rem; margin-top: 20px;">
+                    Nota: El código se calcula automáticamente por el servidor con fines demostrativos.
+                </p>
+
+                <!-- Botón de Registro -->
+                <button type="submit" class="btn waves-effect waves-light indigo darken-4 w-100"
+                    style="border-radius: 8px; height: 45px; font-weight: 600; margin-top: 20px;">
+                    <i class="material-icons left">add_box</i>Crear Asignatura
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
